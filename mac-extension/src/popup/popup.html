@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VitalGuard</title>
+  <link rel="stylesheet" href="../ui/tokens.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="vg-popup">
+    <header class="vg-header">
+      <div class="vg-brand-row">
+        <img src="../../icons/icon-32.png" width="28" height="28" alt="" class="vg-logo">
+        <div>
+          <h1 class="vg-heading">VitalGuard</h1>
+          <p class="vg-sub tabular-nums" id="ist-clock">IST</p>
+        </div>
+      </div>
+      <div class="vg-header-actions">
+        <button type="button" class="vg-btn vg-icon-btn" id="theme-toggle-btn" aria-label="Toggle Daylight or Dim theme" title="Toggle Daylight / Dim">
+          Dim
+        </button>
+        <button type="button" class="vg-btn vg-icon-btn" id="open-options-top-btn" aria-label="Open settings" title="Settings">
+          ⚙
+        </button>
+      </div>
+    </header>
+
+    <main class="vg-main">
+      <section class="vg-anchor-card" aria-labelledby="anchor-phase-label">
+        <div class="vg-anchor-top">
+          <span class="vg-badge" id="anchor-phase-badge">Loading</span>
+          <span class="vg-glow-pill tabular-nums" id="glow-day-label">Day 1 / 90</span>
+        </div>
+        <p class="vg-anchor-label" id="anchor-phase-label">Checking IST schedule…</p>
+        <p class="vg-anchor-meta tabular-nums" id="anchor-windows-meta">Eat 9:00 AM – 9:00 PM · Curfew 11:15 PM</p>
+      </section>
+
+      <section class="vg-section" aria-label="Today's quick counters">
+        <div class="vg-counter-grid">
+          <div class="vg-counter">
+            <span class="vg-counter-label">Water</span>
+            <span class="vg-counter-val tabular-nums" id="cnt-water">0 ml</span>
+            <button type="button" class="vg-btn vg-btn-teal vg-btn-sm" id="add-water-btn">+250 ml</button>
+          </div>
+          <div class="vg-counter">
+            <span class="vg-counter-label">Resisted</span>
+            <span class="vg-counter-val tabular-nums" id="cnt-resisted">0</span>
+            <span class="vg-counter-note">Urges stopped</span>
+          </div>
+          <div class="vg-counter">
+            <span class="vg-counter-label">Eye breaks</span>
+            <span class="vg-counter-val tabular-nums" id="cnt-eye">0</span>
+            <button type="button" class="vg-btn vg-btn-sm" id="test-dimmer-btn">20-20-20</button>
+          </div>
+          <div class="vg-counter">
+            <span class="vg-counter-label">Slips</span>
+            <span class="vg-counter-val tabular-nums" id="cnt-slips">0</span>
+            <span class="vg-counter-note">Logged &amp; fixed</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="vg-section" aria-labelledby="quiet-heading">
+        <div class="vg-row-between">
+          <h2 class="vg-section-title" id="quiet-heading">Class / Meeting Quiet Mode</h2>
+          <span class="vg-quiet-state tabular-nums" id="quiet-status">Off</span>
+        </div>
+        <p class="vg-help">Pauses eye, posture &amp; water nudges while active.</p>
+        <div class="vg-segmented" role="group" aria-label="Quiet mode duration">
+          <button type="button" class="vg-btn vg-seg-btn" data-quiet-min="0">Off</button>
+          <button type="button" class="vg-btn vg-seg-btn" data-quiet-min="30">30m</button>
+          <button type="button" class="vg-btn vg-seg-btn" data-quiet-min="60">60m</button>
+          <button type="button" class="vg-btn vg-seg-btn" data-quiet-min="90">90m</button>
+        </div>
+      </section>
+
+      <section class="vg-section" aria-labelledby="reset-heading">
+        <div class="vg-row-between">
+          <h2 class="vg-section-title" id="reset-heading">Quick 60s Reset</h2>
+          <button type="button" class="vg-btn vg-btn-sm" id="toggle-reset-btn">Start 60s Reset</button>
+        </div>
+        <div class="vg-breathing-panel" id="breathing-panel" hidden>
+          <p class="vg-breath-name" id="breath-protocol-name">Box Breathing (4-4-4-4)</p>
+          <p class="vg-breath-cue" id="breath-cue" aria-live="polite">Press begin when ready.</p>
+          <p class="vg-breath-timer tabular-nums" id="breath-timer">60s</p>
+          <div class="vg-inline-actions">
+            <button type="button" class="vg-btn vg-btn-primary vg-btn-sm" id="breath-start-btn">Begin</button>
+            <button type="button" class="vg-btn vg-btn-sm" id="breath-switch-btn">Switch Pattern</button>
+            <button type="button" class="vg-btn vg-btn-sm" id="breath-stop-btn">Stop</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="vg-section vg-vault-section" aria-labelledby="vault-heading">
+        <div class="vg-row-between">
+          <h2 class="vg-section-title" id="vault-heading">E2EE Vault &amp; Privacy</h2>
+          <span class="vg-badge vg-badge-amber" id="vault-state-badge">Locked</span>
+        </div>
+        <p class="vg-help" id="queue-status-line">0 events queued (device-local encrypted at rest).</p>
+
+        <label class="vg-toggle-row" for="pause-details-toggle">
+          <span>Pause event details when locked</span>
+          <input type="checkbox" id="pause-details-toggle" class="vg-checkbox">
+        </label>
+
+        <div id="vault-unlock-box" hidden>
+          <label class="vg-sr-only" for="popup-passphrase">Vault passphrase</label>
+          <div class="vg-unlock-row">
+            <input type="password" id="popup-passphrase" class="vg-input" placeholder="Passphrase (kept in RAM only)" autocomplete="current-password">
+            <button type="button" class="vg-btn vg-btn-primary" id="popup-unlock-btn">Unlock</button>
+          </div>
+        </div>
+
+        <div id="vault-unlocked-box" class="vg-inline-actions" hidden>
+          <button type="button" class="vg-btn vg-btn-teal vg-btn-sm" id="popup-sync-btn" hidden>Sync Cloud</button>
+          <button type="button" class="vg-btn vg-btn-sm" id="popup-lock-btn">Lock Now</button>
+        </div>
+
+        <p class="vg-status-msg" id="popup-status-msg" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <footer class="vg-footer">
+      <button type="button" class="vg-btn vg-btn-full" id="open-options-btn">
+        Open Options, Rules &amp; Encrypted Log
+      </button>
+      <p class="vg-zero-note">Zero analytics · Zero URL history uploaded · Local-first ₹0</p>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

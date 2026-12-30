@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VitalGuard — Settings &amp; Encrypted Vault</title>
+  <link rel="stylesheet" href="../ui/tokens.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="vg-options">
+    <header class="vg-opt-header">
+      <div class="vg-opt-brand">
+        <img src="../../icons/icon-48.png" width="40" height="40" alt="" class="vg-opt-logo">
+        <div>
+          <h1 class="vg-opt-title">VitalGuard Settings</h1>
+          <p class="vg-opt-sub">Zero-snooping local guardian · ₹0 forever · IST-native</p>
+        </div>
+      </div>
+      <div class="vg-theme-group" role="group" aria-label="Color theme">
+        <button type="button" class="vg-btn vg-theme-btn" data-theme-pref="system">System</button>
+        <button type="button" class="vg-btn vg-theme-btn" data-theme-pref="light">Daylight</button>
+        <button type="button" class="vg-btn vg-theme-btn" data-theme-pref="dark">Dim</button>
+      </div>
+    </header>
+
+    <div class="vg-pledge-banner">
+      <strong>Privacy promise:</strong> Browsing history, URLs, and raw activity never leave your Mac. Background events use a device-local AES-256-GCM wrapping key until you unlock your passphrase E2EE vault (<code>PBKDF2-SHA256</code>, 210,000 iterations).
+    </div>
+
+    <main class="vg-opt-main">
+      <!-- 1. Anchor Schedule -->
+      <section class="vg-card" aria-labelledby="anchors-heading">
+        <h2 class="vg-card-title" id="anchors-heading">Daily Anchor Schedule (IST)</h2>
+        <p class="vg-card-desc">Fixes shifting day-to-day sleep, eating, and curfew rhythm across every guarded site.</p>
+        <form id="anchors-form" class="vg-grid-form">
+          <label class="vg-field">
+            <span>Wake Anchor (24h)</span>
+            <input type="time" id="anchor-wake" class="vg-input" required>
+          </label>
+          <label class="vg-field">
+            <span>Eating Window Start</span>
+            <input type="time" id="anchor-eat-start" class="vg-input" required>
+          </label>
+          <label class="vg-field">
+            <span>Eating Window End</span>
+            <input type="time" id="anchor-eat-end" class="vg-input" required>
+          </label>
+          <label class="vg-field">
+            <span>Wind-Down Curfew</span>
+            <input type="time" id="anchor-wind-down" class="vg-input" required>
+          </label>
+          <label class="vg-field">
+            <span>Sleep Anchor</span>
+            <input type="time" id="anchor-sleep" class="vg-input" required>
+          </label>
+          <label class="vg-field">
+            <span>Daily Water Target (ml)</span>
+            <input type="number" id="water-target" class="vg-input" min="500" max="8000" step="100" required>
+          </label>
+          <label class="vg-field">
+            <span>Daily Steps Target</span>
+            <input type="number" id="steps-target" class="vg-input" min="500" max="50000" step="500" required>
+          </label>
+          <div class="vg-field vg-field-end">
+            <button type="submit" class="vg-btn vg-btn-primary">Save Anchors</button>
+          </div>
+        </form>
+        <p class="vg-status-msg" id="anchors-status" aria-live="polite"></p>
+      </section>
+
+      <!-- 2. Site Guards & Custom Rules -->
+      <section class="vg-card" aria-labelledby="guards-heading">
+        <h2 class="vg-card-title" id="guards-heading">Guarded Sites &amp; Custom Rules</h2>
+        <p class="vg-card-desc">Core permissions stay scoped to Swiggy, Zomato, Instagram, and YouTube.</p>
+
+        <div class="vg-switch-list">
+          <label class="vg-switch-item" for="opt-quick-commerce">
+            <div>
+              <strong>Monitor Swiggy Instamart / Blinkit / Zepto</strong>
+              <span class="vg-muted-line">Adds 60s snack friction on quick-commerce ordering pages.</span>
+            </div>
+            <input type="checkbox" id="opt-quick-commerce" class="vg-checkbox">
+          </label>
+          <label class="vg-switch-item" for="opt-ig-dm">
+            <div>
+              <strong>Allow Instagram Direct messages outside curfew</strong>
+              <span class="vg-muted-line">Reels and feed remain guarded; DMs stay open until sleep curfew.</span>
+            </div>
+            <input type="checkbox" id="opt-ig-dm" class="vg-checkbox">
+          </label>
+        </div>
+
+        <div class="vg-subblock">
+          <label class="vg-field" for="edu-allowlist-input">
+            <span>Permanent Educational Allowlist (one URL prefix or domain per line)</span>
+            <textarea id="edu-allowlist-input" class="vg-textarea" placeholder="nptel.ac.in&#10;youtube.com/playlist?list=..."></textarea>
+          </label>
+          <div class="vg-actions-row">
+            <button type="button" class="vg-btn" id="save-site-prefs-btn">Save Site Preferences</button>
+          </div>
+        </div>
+
+        <div class="vg-subblock">
+          <h3 class="vg-sub-title">Custom Distraction Domains</h3>
+          <form id="custom-rule-form" class="vg-rule-form">
+            <label class="vg-field">
+              <span>Rule Title</span>
+              <input type="text" id="rule-title" class="vg-input" placeholder="Reddit late-night check" maxlength="120" required>
+            </label>
+            <label class="vg-field">
+              <span>Domain</span>
+              <input type="text" id="rule-domain" class="vg-input" placeholder="reddit.com" required>
+            </label>
+            <label class="vg-field">
+              <span>Pillar</span>
+              <select id="rule-pillar" class="vg-select">
+                <option value="stress_focus">Stress &amp; Focus</option>
+                <option value="sleep_phone">Sleep &amp; Phone</option>
+                <option value="eating_snacking">Eating &amp; Snacking</option>
+                <option value="eye_care_screen">Eye Care &amp; Screen</option>
+                <option value="posture_breaks">Posture &amp; Breaks</option>
+              </select>
+            </label>
+            <label class="vg-field">
+              <span>Pause (sec)</span>
+              <input type="number" id="rule-pause-sec" class="vg-input" min="10" max="300" value="60" required>
+            </label>
+            <label class="vg-field vg-col-span-2">
+              <span>Firm Coach Prompt</span>
+              <input type="text" id="rule-prompt" class="vg-input" placeholder="Pause 60s before opening this feed. Finish one task first." maxlength="400">
+            </label>
+            <div class="vg-actions-row vg-col-span-2">
+              <button type="submit" class="vg-btn vg-btn-primary">Add Custom Rule</button>
+            </div>
+          </form>
+          <ul class="vg-rule-list" id="custom-rule-list" aria-label="Configured custom domain rules"></ul>
+        </div>
+        <p class="vg-status-msg" id="rules-status" aria-live="polite"></p>
+      </section>
+
+      <!-- 3. Optional All-Sites 20-20-20 Dimmer Permission -->
+      <section class="vg-card" aria-labelledby="dimmer-perm-heading">
+        <div class="vg-card-head">
+          <div>
+            <h2 class="vg-card-title" id="dimmer-perm-heading">Optional On-Page 20-20-20 Dimmer on All Sites</h2>
+            <p class="vg-card-desc">By default, 20-20-20 reminders use system notifications and overlay only the 4 guarded sites. Opt in only if you want the soft eye-break overlay on every website tab.</p>
+          </div>
+          <span class="vg-badge vg-badge-teal" id="dimmer-perm-badge">Not Granted</span>
+        </div>
+        <div class="vg-actions-row">
+          <button type="button" class="vg-btn vg-btn-teal" id="grant-all-sites-btn">
+            Enable on-page 20-20-20 dimmer on all sites
+          </button>
+          <button type="button" class="vg-btn" id="revoke-all-sites-btn" hidden>
+            Revoke all-sites permission
+          </button>
+        </div>
+        <p class="vg-status-msg" id="dimmer-perm-status" aria-live="polite"></p>
+      </section>
+
+      <!-- 4. E2EE Vault & Encrypted Event Log -->
+      <section class="vg-card" aria-labelledby="vault-opt-heading">
+        <div class="vg-card-head">
+          <div>
+            <h2 class="vg-card-title" id="vault-opt-heading">Zero-Snooping E2EE Vault &amp; Event Log</h2>
+            <p class="vg-card-desc">Passphrase keys stay strictly in this tab's RAM (<code>CryptoKey</code>). There is no password reset or server escrow — save your passphrase safely.</p>
+          </div>
+          <span class="vg-badge vg-badge-amber" id="opt-vault-badge">Locked</span>
+        </div>
+
+        <label class="vg-switch-item" for="opt-pause-details">
+          <div>
+            <strong>Pause event details when locked</strong>
+            <span class="vg-muted-line">Strips site hostnames and notes before wrapping background events while locked.</span>
+          </div>
+          <input type="checkbox" id="opt-pause-details" class="vg-checkbox">
+        </label>
+
+        <div id="opt-vault-create-panel" class="vg-subblock" hidden>
+          <h3 class="vg-sub-title">Create Passphrase E2EE Vault</h3>
+          <form id="create-vault-form" class="vg-grid-form">
+            <label class="vg-field">
+              <span>New Passphrase (min 8 chars)</span>
+              <input type="password" id="create-passphrase" class="vg-input" minlength="8" autocomplete="new-password" required>
+            </label>
+            <label class="vg-field">
+              <span>Confirm Passphrase</span>
+              <input type="password" id="confirm-passphrase" class="vg-input" minlength="8" autocomplete="new-password" required>
+            </label>
+            <div class="vg-field vg-field-end">
+              <button type="submit" class="vg-btn vg-btn-primary">Create E2EE Vault</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="opt-vault-unlock-panel" class="vg-subblock" hidden>
+          <h3 class="vg-sub-title">Unlock Vault in RAM</h3>
+          <form id="unlock-vault-form" class="vg-inline-form">
+            <label class="vg-sr-only" for="unlock-passphrase">Vault passphrase</label>
+            <input type="password" id="unlock-passphrase" class="vg-input" placeholder="Enter passphrase to decrypt &amp; sync queue" autocomplete="current-password" required>
+            <button type="submit" class="vg-btn vg-btn-primary">Unlock Vault</button>
+          </form>
+        </div>
+
+        <div id="opt-vault-unlocked-actions" class="vg-actions-row vg-subblock" hidden>
+          <button type="button" class="vg-btn vg-btn-teal" id="drain-queue-btn">Re-Encrypt Queued Events</button>
+          <button type="button" class="vg-btn" id="lock-vault-btn">Lock Vault (Clear RAM Key)</button>
+        </div>
+
+        <div class="vg-subblock">
+          <div class="vg-card-head">
+            <h3 class="vg-sub-title">Encrypted Event Log Viewer</h3>
+            <div class="vg-inline-gap">
+              <button type="button" class="vg-btn" id="export-backup-btn">Export .vgb.json</button>
+            </div>
+          </div>
+          <div id="log-viewer-container" class="vg-log-viewer"></div>
+        </div>
+        <p class="vg-status-msg" id="vault-status" aria-live="polite"></p>
+      </section>
+
+      <!-- 5. Optional Firebase Spark Sync -->
+      <section class="vg-card" aria-labelledby="sync-heading">
+        <div class="vg-card-head">
+          <div>
+            <h2 class="vg-card-title" id="sync-heading">Optional Firebase Spark Sync (₹0 Forever)</h2>
+            <p class="vg-card-desc">Zero-SDK REST v1 sync to your own Spark Firestore project. Optional — everything works offline without configuring Firebase.</p>
+          </div>
+          <span class="vg-badge" id="sync-perm-badge">Offline Mode</span>
+        </div>
+
+        <form id="spark-config-form" class="vg-grid-form">
+          <label class="vg-field">
+            <span>Firebase Web API Key</span>
+            <input type="text" id="fb-api-key" class="vg-input" placeholder="AIza...">
+          </label>
+          <label class="vg-field">
+            <span>Firebase Project ID</span>
+            <input type="text" id="fb-project-id" class="vg-input" placeholder="my-vitalguard-spark">
+          </label>
+          <div class="vg-field vg-field-end">
+            <button type="submit" class="vg-btn">Save Spark Config</button>
+          </div>
+        </form>
+
+        <div class="vg-subblock">
+          <form id="spark-auth-form" class="vg-grid-form">
+            <label class="vg-field">
+              <span>Account Email</span>
+              <input type="email" id="fb-email" class="vg-input" placeholder="you@example.com" autocomplete="email">
+            </label>
+            <label class="vg-field">
+              <span>Account Password (never stored)</span>
+              <input type="password" id="fb-password" class="vg-input" autocomplete="current-password">
+            </label>
+            <div class="vg-field vg-field-end vg-inline-gap">
+              <button type="button" class="vg-btn vg-btn-primary" id="spark-sync-btn">Grant Access &amp; Sync</button>
+              <button type="button" class="vg-btn" id="spark-signup-btn">Sign Up &amp; Sync</button>
+            </div>
+          </form>
+        </div>
+        <p class="vg-status-msg" id="sync-status" aria-live="polite"></p>
+      </section>
+
+      <!-- 6. Danger Zone -->
+      <section class="vg-card vg-danger-card" aria-labelledby="danger-heading">
+        <div class="vg-card-head">
+          <div>
+            <h2 class="vg-card-title" id="danger-heading">Wipe All Local Data</h2>
+            <p class="vg-card-desc">Deletes the local vault, wrapped event queue, custom rules, anchor overrides, and session metadata immediately.</p>
+          </div>
+          <button type="button" class="vg-btn vg-btn-danger" id="wipe-open-btn">Wipe All Data</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="wipe-dialog" class="vg-dialog" aria-labelledby="wipe-dialog-title">
+      <h2 id="wipe-dialog-title" class="vg-card-title">Confirm Complete Data Wipe</h2>
+      <p class="vg-card-desc">This permanently removes all VitalGuard extension data stored on this browser profile. Export a <code>.vgb.json</code> backup first if you want to keep your history.</p>
+      <div class="vg-actions-row">
+        <button type="button" class="vg-btn" id="wipe-cancel-btn">Cancel</button>
+        <button type="button" class="vg-btn vg-btn-danger" id="wipe-confirm-btn">Yes, Wipe Everything</button>
+      </div>
+    </dialog>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

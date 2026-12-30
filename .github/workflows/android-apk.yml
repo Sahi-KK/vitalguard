@@ -1,0 +1,158 @@
+name: Android APK & E2EE Tests
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - "shared/**"
+      - "scripts/sync_shared.mjs"
+      - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - "shared/**"
+      - "scripts/sync_shared.mjs"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-android:
+    name: Test E2EE Vectors & Assemble Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Optional signing secrets — never commit a keystore to the repo.
+    # Debug APK always builds cleanly with zero secrets required.
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify shared assets and golden vectors are in sync
+        run: node scripts/sync_shared.mjs --check
+
+      - name: Setup Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle 8.8 (no committed gradle-wrapper.jar required)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.8"
+
+      - name: Ensure Android SDK 35 & Build Tools 35.0.0 are installed
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "ANDROID_HOME / ANDROID_SDK_ROOT is not set on runner." >&2
+            exit 1
+          fi
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -f "$SDK_ROOT/platforms/android-35/android.jar" ] || [ ! -x "$SDK_ROOT/build-tools/35.0.0/apksigner" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          echo "Android SDK verified at $SDK_ROOT"
+
+      - name: Run Android unit tests (3 golden E2EE vectors + tamper checks)
+        working-directory: android
+        run: gradle :app:testDebugUnitTest --no-daemon
+
+      - name: Assemble sideloadable debug APK (zero secrets required)
+        working-directory: android
+        run: |
+          gradle :app:assembleDebug --no-daemon
+          ls -lh app/build/outputs/apk/debug/*.apk
+
+      - name: Upload debug APK artifact (30-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitalguard-android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Assemble and sign optional release APK
+        if: env.KEYSTORE_B64 != '' && github.event_name != 'pull_request'
+        working-directory: android
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Missing one of ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, or ANDROID_KEY_PASSWORD." >&2
+            exit 1
+          fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          KEYSTORE_PATH="$RUNNER_TEMP/vitalguard-release.jks"
+          OUT_DIR="$RUNNER_TEMP/release-apk"
+          mkdir -p "$OUT_DIR"
+          printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+
+          gradle :app:assembleRelease --no-daemon
+
+          APKSIGNER="$SDK_ROOT/build-tools/35.0.0/apksigner"
+          if [ -f "app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
+            "$APKSIGNER" sign \
+              --ks "$KEYSTORE_PATH" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "env:KEYSTORE_PASSWORD" \
+              --key-pass "env:KEY_PASSWORD" \
+              --out "$OUT_DIR/vitalguard-release.apk" \
+              "app/build/outputs/apk/release/app-release-unsigned.apk"
+          elif [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
+            "$APKSIGNER" sign \
+              --ks "$KEYSTORE_PATH" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "env:KEYSTORE_PASSWORD" \
+              --key-pass "env:KEY_PASSWORD" \
+              --out "$OUT_DIR/vitalguard-release.apk" \
+              "app/build/outputs/apk/release/app-release.apk"
+          else
+            echo "Expected release APK not found under android/app/build/outputs/apk/release/." >&2
+            exit 1
+          fi
+          "$APKSIGNER" verify "$OUT_DIR/vitalguard-release.apk"
+          ls -lh "$OUT_DIR/vitalguard-release.apk"
+
+      - name: Upload optional signed release APK artifact
+        if: env.KEYSTORE_B64 != '' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitalguard-android-release-apk
+          path: ${{ runner.temp }}/release-apk/vitalguard-release.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Clean up temporary release keystore
+        if: always() && env.KEYSTORE_B64 != ''
+        run: rm -f "$RUNNER_TEMP/vitalguard-release.jks"
+
+      - name: Upload unit test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitalguard-android-test-reports
+          path: android/app/build/test-results/testDebugUnitTest/
+          retention-days: 7
+          if-no-files-found: ignore

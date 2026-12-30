@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warm Tactile Daylight palette (exact match to PROJECT.md HSL tokens) -->
+    <color name="vg_canvas_light">#FAF8F4</color>       <!-- hsl(38, 33%, 97%) -->
+    <color name="vg_surface_light">#FDFCFB</color>      <!-- hsl(36, 30%, 99%) -->
+    <color name="vg_recessed_light">#F1EEE9</color>     <!-- hsl(35, 22%, 93%) -->
+    <color name="vg_ink_light">#2A231D</color>          <!-- hsl(28, 18%, 14%) -->
+    <color name="vg_muted_light">#70655C</color>        <!-- hsl(28, 10%, 40%) -->
+    <color name="vg_sage_light">#305E49</color>         <!-- hsl(152, 32%, 28%) -->
+    <color name="vg_amber_light">#BC5B24</color>        <!-- hsl(22, 68%, 44%) -->
+    <color name="vg_teal_light">#366378</color>         <!-- hsl(196, 38%, 34%) -->
+    <color name="vg_clay_light">#AC3930</color>         <!-- hsl(6, 56%, 43%) -->
+
+    <!-- Dim / Wind-Down palette -->
+    <color name="vg_canvas_dark">#1D1916</color>        <!-- hsl(28, 14%, 10%) -->
+    <color name="vg_surface_dark">#28231F</color>       <!-- hsl(28, 12%, 14%) -->
+    <color name="vg_recessed_dark">#332D28</color>
+    <color name="vg_ink_dark">#F0EBE2</color>           <!-- hsl(38, 25%, 92%) -->
+    <color name="vg_muted_dark">#AFA499</color>
+    <color name="vg_sage_dark">#77B395</color>          <!-- hsl(150, 28%, 58%) -->
+    <color name="vg_amber_dark">#DA9962</color>         <!-- hsl(28, 62%, 62%) -->
+    <color name="vg_teal_dark">#6DA7BE</color>
+    <color name="vg_clay_dark">#DC756B</color>
+</resources>

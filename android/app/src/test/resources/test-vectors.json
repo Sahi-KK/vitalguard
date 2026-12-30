@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "kdf": "PBKDF2-SHA256",
+  "cipher": "AES-256-GCM",
+  "tagLengthBits": 128,
+  "base64Format": "RFC4648-standard-padded-no-whitespace",
+  "aadFormat": "vitalguard:v1:<uid>:<docKey>",
+  "verifierPlaintext": "vitalguard:verify:v1",
+  "vectors": [
+    {
+      "id": "vec_state_current_210k",
+      "description": "Unicode rupee passphrase with default 210000 iterations and state_current AAD",
+      "passphrase": "correct-horse-battery-staple-₹0",
+      "uid": "uid_test_0001",
+      "docKey": "state_current",
+      "aad": "vitalguard:v1:uid_test_0001:state_current",
+      "kdf": "PBKDF2-SHA256",
+      "iter": 210000,
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "saltB64": "AAECAwQFBgcICQoLDA0ODw==",
+      "derivedKeyHex": "ba4d979c2437691f5027b96603f99fbf0335b5367e2cec99de7950bddb193131",
+      "ivHex": "101112131415161718191a1b",
+      "ivB64": "EBESExQVFhcYGRob",
+      "plaintext": "{\"schemaVersion\":1,\"waterMl\":750,\"wakeAnchor\":\"08:00\",\"note\":\"Morning glass done\"}",
+      "ciphertextB64": "2R/BAAq4mUA+0ZqzyV0l6cVVHDHiX67g6YQR38+pzd8QBmvt0nx8Qfs/AdOuUb+jAORH0XsCGwwlosttbTNa0XHp6XOBWbLWF5u8MoaGYKsfij3pGeYOtdycpjRzF++C2JU=",
+      "ciphertextByteLen": 98,
+      "tagHex": "3de919e60eb5dc9ca6347317ef82d895"
+    },
+    {
+      "id": "vec_profile_verifier_210k",
+      "description": "meta/profile key verifier under same key with distinct AAD and IV",
+      "passphrase": "correct-horse-battery-staple-₹0",
+      "uid": "uid_test_0001",
+      "docKey": "meta/profile:verifier",
+      "aad": "vitalguard:v1:uid_test_0001:meta/profile:verifier",
+      "kdf": "PBKDF2-SHA256",
+      "iter": 210000,
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "saltB64": "AAECAwQFBgcICQoLDA0ODw==",
+      "derivedKeyHex": "ba4d979c2437691f5027b96603f99fbf0335b5367e2cec99de7950bddb193131",
+      "ivHex": "202122232425262728292a2b",
+      "ivB64": "ICEiIyQlJicoKSor",
+      "plaintext": "vitalguard:verify:v1",
+      "ciphertextB64": "eC9o3SnzIAWLu7Hps8zpuQmJHy6tda9AUTO3ZxeDAB2EqXbV",
+      "ciphertextByteLen": 36,
+      "tagHex": "ad75af405133b7671783001d84a976d5"
+    },
+    {
+      "id": "vec_fast_log_100k",
+      "description": "Lower-bound 100000 iterations with ASCII passphrase and daily log AAD",
+      "passphrase": "test-pass-ascii",
+      "uid": "uid_test_0002",
+      "docKey": "log_2026_12_29",
+      "aad": "vitalguard:v1:uid_test_0002:log_2026_12_29",
+      "kdf": "PBKDF2-SHA256",
+      "iter": 100000,
+      "saltHex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+      "saltB64": "oKGio6SlpqeoqaqrrK2urw==",
+      "derivedKeyHex": "605132143b2737d898357180a6a335856eeb08672440670de4ffb86086f03249",
+      "ivHex": "b0b1b2b3b4b5b6b7b8b9babb",
+      "ivB64": "sLGys7S1tre4ubq7",
+      "plaintext": "{\"date\":\"2026-12-29\",\"events\":[]}",
+      "ciphertextB64": "NFBonAuJIBR6oFJm7CVpW9rG3qM9t6NiJas1zCl8s2DuguIhu75UQMBL2prr6xWHdA==",
+      "ciphertextByteLen": 49,
+      "tagHex": "82e221bbbe5440c04bda9aebeb158774"
+    }
+  ],
+  "negativeCases": [
+    {
+      "id": "neg_flip_ciphertext_byte",
+      "baseVectorId": "vec_state_current_210k",
+      "mutation": "flip_ciphertext_byte",
+      "byteIndex": 0,
+      "xorMask": 1,
+      "expectedError": "authentication_failed"
+    },
+    {
+      "id": "neg_flip_tag_byte",
+      "baseVectorId": "vec_state_current_210k",
+      "mutation": "flip_ciphertext_byte",
+      "byteIndex": -1,
+      "xorMask": 1,
+      "expectedError": "authentication_failed"
+    },
+    {
+      "id": "neg_flip_iv_byte",
+      "baseVectorId": "vec_state_current_210k",
+      "mutation": "flip_iv_byte",
+      "byteIndex": 0,
+      "xorMask": 1,
+      "expectedError": "authentication_failed"
+    },
+    {
+      "id": "neg_wrong_doc_key",
+      "baseVectorId": "vec_state_current_210k",
+      "mutation": "override_doc_key",
+      "overrideDocKey": "rules_v1",
+      "expectedError": "authentication_failed"
+    },
+    {
+      "id": "neg_wrong_uid",
+      "baseVectorId": "vec_state_current_210k",
+      "mutation": "override_uid",
+      "overrideUid": "uid_attacker_9999",
+      "expectedError": "authentication_failed"
+    },
+    {
+      "id": "neg_wrong_passphrase",
+      "baseVectorId": "vec_profile_verifier_210k",
+      "mutation": "override_passphrase",
+      "overridePassphrase": "wrong-passphrase-₹0",
+      "expectedError": "authentication_failed"
+    },
+    {
+      "id": "neg_whitespace_base64",
+      "baseVectorId": "vec_fast_log_100k",
+      "mutation": "insert_newline_in_ciphertext_b64",
+      "expectedError": "invalid_base64"
+    }
+  ],
+  "edgeCases": [
+    {
+      "id": "edge_empty_plaintext_roundtrip",
+      "description": "Empty UTF-8 string encrypts to 16-byte tag-only ciphertext (24 Base64 chars) and round-trips",
+      "plaintext": "",
+      "expectedCiphertextByteLen": 16,
+      "expectedBase64Len": 24
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+name: Web, Shared & MV3 Extension CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify-and-build:
+    name: Shared, MV3, Menu-Bar Core & Web PWA
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify shared assets and vendor copies are in sync
+        run: node scripts/sync_shared.mjs --check
+
+      - name: Run shared unit tests (Node 22 WebCrypto golden vectors, schemas, IST, catalog)
+        run: node --test shared/tests/*.test.mjs
+
+      - name: Run Python cryptography E2EE oracle
+        run: |
+          python3 -c "import cryptography" 2>/dev/null || python3 -m pip install --disable-pip-version-check --quiet cryptography
+          python3 shared/tests/oracle_e2ee.py
+
+      - name: Validate MV3 extension and run extension unit tests
+        run: |
+          node mac-extension/scripts/validate_mv3.mjs
+          node --test mac-extension/tests/*.test.mjs
+
+      - name: Run Mac Menu-Bar core unit tests
+        run: node --test mac-menubar/tests/*.test.mjs
+
+      - name: Validate Firebase Spark-only configuration
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          forbidden = ("functions", "storage", "apphosting", "dataconnect", "enterprise", "google-analytics")
+          for rel in ("firebase.json", "firestore.indexes.json", ".firebaserc.example"):
+              text = Path(rel).read_text(encoding="utf-8")
+              data = json.loads(text)
+              lowered = text.lower()
+              hits = [term for term in forbidden if term in lowered]
+              if hits:
+                  raise SystemExit(f"{rel} contains forbidden non-Spark/telemetry keys: {hits}")
+              if rel == "firebase.json" and "auth" in data:
+                  raise SystemExit("firebase.json must not contain a placeholder auth block")
+              print(f"OK: {rel}")
+          PY
+
+      - name: Install Web PWA dependencies
+        working-directory: web
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Type-check, test, and build Web PWA
+        working-directory: web
+        run: |
+          npx tsc --noEmit
+          npm test
+          npm run build
+
+      - name: Assert Web PWA build output exists
+        run: |
+          test -f web/dist/index.html
+          ls -lh web/dist/index.html
+
+      - name: Package unpacked MV3 extension artifact
+        run: |
+          rm -rf build-artifacts
+          mkdir -p build-artifacts
+          (
+            cd mac-extension
+            zip -r ../build-artifacts/vitalguard-mac-extension-unpacked.zip . \
+              -x "tests/*" "tests/**" "*.test.mjs" "scripts/*" "scripts/**" "node_modules/*" "node_modules/**" ".DS_Store"
+          )
+          test -f build-artifacts/vitalguard-mac-extension-unpacked.zip
+          ls -lh build-artifacts/vitalguard-mac-extension-unpacked.zip
+
+      - name: Upload Web PWA dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload unpacked MV3 extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-extension-unpacked
+          path: build-artifacts/vitalguard-mac-extension-unpacked.zip
+          retention-days: 30
+          if-no-files-found: error
+
+  deploy-github-pages:
+    name: Deploy Static PWA to GitHub Pages (₹0)
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Download built web-dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  deploy-firebase-spark:
+    name: Optional Deploy to Firebase Spark (Hosting + Firestore)
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # GitHub Actions disallows `secrets.*` directly in `if:` expressions.
+    # Job `if:` blocks PRs and skips immediately when FIREBASE_PROJECT_ID is unset;
+    # step `if:` checks env.FIREBASE_TOKEN != '' populated from secrets below.
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') &&
+      vars.FIREBASE_PROJECT_ID != ''
+    env:
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+
+    steps:
+      - name: Checkout repository config (firebase.json, firestore.rules, indexes)
+        if: env.FIREBASE_TOKEN != ''
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        if: env.FIREBASE_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download built web-dist artifact
+        if: env.FIREBASE_TOKEN != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Deploy Hosting and Firestore rules/indexes (non-interactive)
+        if: env.FIREBASE_TOKEN != ''
+        run: |
+          if ! printf '%s' "$FIREBASE_PROJECT_ID" | grep -Eq '^[a-z0-9-]+$'; then
+            echo "Invalid FIREBASE_PROJECT_ID format (expected lowercase letters, digits, hyphens)." >&2
+            exit 1
+          fi
+          npx -y firebase-tools@latest deploy \
+            --only hosting,firestore \
+            --non-interactive \
+            --project "$FIREBASE_PROJECT_ID"

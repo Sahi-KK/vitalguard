@@ -1,0 +1,227 @@
+/* VitalGuard Warm Tactile Daylight + Dim Mode Design Tokens
+ * Zero external fonts, zero purple tropes, zero inline styles.
+ */
+
+:root,
+[data-theme="light"] {
+  --vg-canvas: hsl(38, 33%, 97%);
+  --vg-surface: hsl(36, 30%, 99%);
+  --vg-recessed: hsl(35, 22%, 93%);
+  --vg-border: hsl(32, 18%, 84%);
+  --vg-ink: hsl(28, 18%, 14%);
+  --vg-muted: hsl(28, 10%, 40%);
+  --vg-sage: hsl(152, 32%, 28%);
+  --vg-sage-hover: hsl(152, 34%, 22%);
+  --vg-sage-soft: hsl(152, 26%, 91%);
+  --vg-on-sage: hsl(38, 33%, 98%);
+  --vg-amber: hsl(22, 68%, 44%);
+  --vg-amber-soft: hsl(28, 66%, 93%);
+  --vg-teal: hsl(196, 38%, 34%);
+  --vg-teal-soft: hsl(196, 34%, 92%);
+  --vg-clay: hsl(6, 56%, 43%);
+  --vg-clay-soft: hsl(6, 54%, 93%);
+  --vg-radius: 12px;
+  --vg-radius-sm: 8px;
+  --vg-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --vg-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --vg-canvas: hsl(28, 14%, 10%);
+  --vg-surface: hsl(28, 12%, 14%);
+  --vg-recessed: hsl(28, 12%, 18%);
+  --vg-border: hsl(28, 10%, 26%);
+  --vg-ink: hsl(38, 25%, 92%);
+  --vg-muted: hsl(34, 14%, 68%);
+  --vg-sage: hsl(150, 28%, 58%);
+  --vg-sage-hover: hsl(150, 30%, 64%);
+  --vg-sage-soft: hsla(150, 28%, 32%, 0.34);
+  --vg-on-sage: hsl(28, 18%, 10%);
+  --vg-amber: hsl(28, 62%, 62%);
+  --vg-amber-soft: hsla(28, 56%, 32%, 0.34);
+  --vg-teal: hsl(194, 40%, 62%);
+  --vg-teal-soft: hsla(196, 36%, 30%, 0.38);
+  --vg-clay: hsl(8, 62%, 64%);
+  --vg-clay-soft: hsla(6, 48%, 30%, 0.38);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    --vg-canvas: hsl(28, 14%, 10%);
+    --vg-surface: hsl(28, 12%, 14%);
+    --vg-recessed: hsl(28, 12%, 18%);
+    --vg-border: hsl(28, 10%, 26%);
+    --vg-ink: hsl(38, 25%, 92%);
+    --vg-muted: hsl(34, 14%, 68%);
+    --vg-sage: hsl(150, 28%, 58%);
+    --vg-sage-hover: hsl(150, 30%, 64%);
+    --vg-sage-soft: hsla(150, 28%, 32%, 0.34);
+    --vg-on-sage: hsl(28, 18%, 10%);
+    --vg-amber: hsl(28, 62%, 62%);
+    --vg-amber-soft: hsla(28, 56%, 32%, 0.34);
+    --vg-teal: hsl(194, 40%, 62%);
+    --vg-teal-soft: hsla(196, 36%, 30%, 0.38);
+    --vg-clay: hsl(8, 62%, 64%);
+    --vg-clay-soft: hsla(6, 48%, 30%, 0.38);
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--vg-font);
+  font-size: 14px;
+  line-height: 1.48;
+  background: var(--vg-canvas);
+  color: var(--vg-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.vg-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--vg-radius-sm);
+  border: 1px solid var(--vg-border);
+  background: var(--vg-surface);
+  color: var(--vg-ink);
+  font-family: var(--vg-font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.vg-btn:hover:not(:disabled) {
+  background: var(--vg-recessed);
+}
+
+.vg-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vg-btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2.5px solid var(--vg-amber);
+  outline-offset: 2px;
+}
+
+.vg-btn-primary {
+  background: var(--vg-sage);
+  border-color: var(--vg-sage);
+  color: var(--vg-on-sage);
+}
+
+.vg-btn-primary:hover:not(:disabled) {
+  background: var(--vg-sage-hover);
+  border-color: var(--vg-sage-hover);
+}
+
+.vg-btn-teal {
+  background: var(--vg-teal-soft);
+  border-color: var(--vg-teal);
+  color: var(--vg-teal);
+}
+
+.vg-btn-danger {
+  background: var(--vg-clay-soft);
+  border-color: var(--vg-clay);
+  color: var(--vg-clay);
+}
+
+.vg-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--vg-sage-soft);
+  color: var(--vg-sage);
+}
+
+.vg-badge-amber {
+  background: var(--vg-amber-soft);
+  color: var(--vg-amber);
+}
+
+.vg-badge-teal {
+  background: var(--vg-teal-soft);
+  color: var(--vg-teal);
+}
+
+.vg-badge-clay {
+  background: var(--vg-clay-soft);
+  color: var(--vg-clay);
+}
+
+.vg-input,
+.vg-select,
+.vg-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border-radius: var(--vg-radius-sm);
+  border: 1px solid var(--vg-border);
+  background: var(--vg-canvas);
+  color: var(--vg-ink);
+  font-family: var(--vg-font);
+  font-size: 13px;
+}
+
+.vg-textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.vg-status-msg {
+  font-size: 12.5px;
+  color: var(--vg-muted);
+  margin: 6px 0 0 0;
+}
+
+.vg-status-msg.is-ok {
+  color: var(--vg-sage);
+  font-weight: 600;
+}
+
+.vg-status-msg.is-error {
+  color: var(--vg-clay);
+  font-weight: 600;
+}
+
+.vg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vg-btn {
+    transition: none;
+  }
+}

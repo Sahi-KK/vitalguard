@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VitalGuard</string>
+    <string name="app_tagline">Private E2EE Fitness &amp; Habit Guardian</string>
+
+    <!-- Notification Channels -->
+    <string name="channel_urgent_curfew_name">Curfew &amp; Delivery Intercepts</string>
+    <string name="channel_urgent_curfew_desc">Swiggy/Zomato pauses, late-night locks, wake mission, strict night brush, and dark-room warnings.</string>
+    <string name="channel_habit_nudges_name">Habit Coach Nudges</string>
+    <string name="channel_habit_nudges_desc">Breakfast anchor, workouts, skincare, hair/pillowcase cadence, and oral care reminders.</string>
+    <string name="channel_hydration_eye_name">Hydration, Posture &amp; Eye Care</string>
+    <string name="channel_hydration_eye_desc">Water reminders, 20-20-20 eye breaks, blink cues, and 60m desk resets.</string>
+    <string name="channel_watchdog_silent_name">Watchdog Status</string>
+    <string name="channel_watchdog_silent_desc">Silent persistent indicator while the local on-device watchdog is active.</string>
+
+    <string name="watchdog_running_title">VitalGuard Watchdog Active</string>
+    <string name="watchdog_running_body">Protecting your anchors locally. Zero telemetry leaves this phone.</string>
+    <string name="notification_private_title">VitalGuard Check-In</string>
+    <string name="notification_private_body">Unlock VitalGuard to view your private habit reminder.</string>
+</resources>

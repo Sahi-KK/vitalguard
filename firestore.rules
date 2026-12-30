@@ -1,0 +1,303 @@
+rules_version = '2';
+
+// ===============================================================
+// VitalGuard — Cloud Firestore Security Rules (Prototype)
+// ===============================================================
+//
+// Security Model:
+//   Single-user-per-account, zero-snooping, end-to-end encrypted (E2EE)
+//   personal habit & fitness guardian on Firebase Spark (no-cost tier).
+//
+// Design Notes:
+//   - Default deny at the root: no public reads, no unauthenticated access,
+//     no cross-user reads/writes, and no list access on /users or /users/{uid}/meta.
+//   - Deliberately NO parent /users/{uid} document (avoids storing unnecessary
+//     metadata/PII and avoids extra billed document reads on Spark tier).
+//   - Ownership is derived solely from the {uid} path segment matching
+//     request.auth.uid. Documents do not store a uid/ownerId field, and strict
+//     key allowlists block clients from injecting ownership or role fields.
+//   - All writes validate full post-write state (request.resource.data) on both
+//     create and update via domain validator functions.
+//   - Read rules on vault/{docId} and presence/{deviceId} intentionally check
+//     only isOwner(uid) (without regex-gating the docId/deviceId on read) so
+//     owner collection list/onSnapshot queries pass Firestore static rule
+//     analysis. Invalid IDs can never be created or updated.
+//   - Optional email verification hardening is documented inside isOwner().
+//   - string.size() counts characters (not UTF-8 bytes); clients must encode
+//     ciphertextB64 as ASCII Base64. Firestore's hard 1 MiB document limit
+//     also bounds total encoded document size.
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users/{uid}/meta
+// Document ID: profile (exact literal document ID; no other docs allowed)
+// Fields (all required; exact key set, no extraneous fields):
+//   - schemaVersion: int (required, == 1)
+//   - kdf: string (required, == 'PBKDF2-SHA256')
+//   - iter: int (required, 100000..600000)
+//   - saltB64: string (required, ASCII base64/base64url, size 16..64)
+//   - verifierIvB64: string (required, ASCII base64/base64url, size 12..32)
+//   - verifierCiphertextB64: string (required, ASCII base64/base64url, size 16..256)
+//   - createdAt: timestamp (required, == request.time on create, immutable on update)
+//   - updatedAt: timestamp (required, == request.time on create and update)
+// Note: saltB64, iter, verifierIvB64, and verifierCiphertextB64 may be updated
+// by the owner during passphrase rotation or KDF iteration upgrades.
+//
+// Collection: users/{uid}/vault
+// Document ID: 'state_current' | 'rules_v1' | '^log_[0-9]{4}_[0-9]{2}_[0-9]{2}$'
+//   (format check only; does not validate calendar dates like Feb 31)
+// Fields (all required; exact key set, no extraneous fields):
+//   - schemaVersion: int (required, == 1)
+//   - kdf: string (required, == 'PBKDF2-SHA256')
+//   - iter: int (required, 100000..600000)
+//   - saltB64: string (required, ASCII base64/base64url, size 16..64)
+//   - ivB64: string (required, ASCII base64/base64url, size 12..32)
+//   - ciphertextB64: string (required, size 16..700000; ASCII base64 expected)
+//   - clientDevice: string (required, in ['web', 'android', 'mac-menubar', 'mac-extension'])
+//   - revision: int (required, 1..9007199254740991; on update >= previous && <= previous + 1000)
+//   - updatedAt: timestamp (required, == request.time on create and update)
+// Note: update permits equal revision (>=) to support idempotent offline retries
+// while preventing rollback to a lower revision. Clients should resolve
+// concurrent multi-device conflicts with transactions or fresh reads.
+//
+// Collection: users/{uid}/presence
+// Document ID: '^[a-zA-Z0-9_-]{4,64}$'
+// Fields (exact allowlist; no extraneous fields):
+//   - schemaVersion: int (required, == 1)
+//   - clientDevice: string (required, in ['web', 'android', 'mac-menubar', 'mac-extension'])
+//   - activeAt: timestamp (required, == request.time on create and update)
+//   - isActive: bool (required)
+//   - ivB64: string (optional, ASCII base64/base64url, size 12..32; MUST pair with ciphertextB64)
+//   - ciphertextB64: string (optional, size 16..4096; MUST pair with ivB64)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // Helper Functions
+    // ---------------------------------------------------------------
+
+    // True when the request has a valid Firebase Auth identity.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // True when the caller is authenticated as the owner of users/{userId}.
+    // Optional hardening once client enforces email verification on signup:
+    //   return isAuthenticated() &&
+    //     request.auth.uid == userId &&
+    //     request.auth.token.email_verified == true;
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // True when data contains all required keys.
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // True when data contains no keys outside the allowed list.
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // True when data contains the exact key set (all required, none extra).
+    function hasExactFields(data, fields) {
+      return hasRequiredFields(data, fields) &&
+        hasOnlyAllowedFields(data, fields);
+    }
+
+    // True when none of the specified immutable fields changed on update.
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validates small ASCII Base64 / Base64URL strings (standard or URL-safe).
+    function isValidBase64(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen &&
+        value.matches('^[A-Za-z0-9+/=_-]+$');
+    }
+
+    // Validates encrypted payload size without running regex on large blobs.
+    function isValidCiphertextSize(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen;
+    }
+
+    // Validates shared E2EE envelope / KDF parameters for profile and vault docs.
+    function hasValidKdfParams(data) {
+      return data.schemaVersion is int &&
+        data.schemaVersion == 1 &&
+        data.kdf is string &&
+        data.kdf == 'PBKDF2-SHA256' &&
+        data.iter is int &&
+        data.iter >= 100000 &&
+        data.iter <= 600000 &&
+        isValidBase64(data.saltB64, 16, 64);
+    }
+
+    // Validates client device identifier enum.
+    function isValidClientDevice(device) {
+      return device is string &&
+        device in ['web', 'android', 'mac-menubar', 'mac-extension'];
+    }
+
+    // Validates vault document IDs: singleton docs or daily YYYY_MM_DD logs.
+    function isValidVaultDocId(docId) {
+      return docId == 'state_current' ||
+        docId == 'rules_v1' ||
+        docId.matches('^log_[0-9]{4}_[0-9]{2}_[0-9]{2}$');
+    }
+
+    // Validates presence device document IDs.
+    function isValidPresenceDeviceId(deviceId) {
+      return deviceId.matches('^[a-zA-Z0-9_-]{4,64}$');
+    }
+
+    // Validates optional encrypted status payload on presence docs (both-or-neither).
+    function hasValidOptionalEncryptedStatus(data) {
+      return (!('ivB64' in data) && !('ciphertextB64' in data)) ||
+        (
+          'ivB64' in data &&
+          'ciphertextB64' in data &&
+          isValidBase64(data.ivB64, 12, 32) &&
+          isValidCiphertextSize(data.ciphertextB64, 16, 4096)
+        );
+    }
+
+    // Prevents rollback and unbounded jumps on vault doc revisions while
+    // allowing same-revision idempotent retries for offline writes.
+    function isValidRevisionUpdate() {
+      return request.resource.data.revision >= resource.data.revision &&
+        request.resource.data.revision <= resource.data.revision + 1000;
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators (invoked on BOTH create and update)
+    // ---------------------------------------------------------------
+
+    function isValidProfile(data) {
+      let exactKeys = [
+        'schemaVersion',
+        'kdf',
+        'iter',
+        'saltB64',
+        'verifierIvB64',
+        'verifierCiphertextB64',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasExactFields(data, exactKeys) &&
+        hasValidKdfParams(data) &&
+        isValidBase64(data.verifierIvB64, 12, 32) &&
+        isValidBase64(data.verifierCiphertextB64, 16, 256) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidVaultDoc(data) {
+      let exactKeys = [
+        'schemaVersion',
+        'kdf',
+        'iter',
+        'saltB64',
+        'ivB64',
+        'ciphertextB64',
+        'clientDevice',
+        'revision',
+        'updatedAt'
+      ];
+      return hasExactFields(data, exactKeys) &&
+        hasValidKdfParams(data) &&
+        isValidBase64(data.ivB64, 12, 32) &&
+        isValidCiphertextSize(data.ciphertextB64, 16, 700000) &&
+        isValidClientDevice(data.clientDevice) &&
+        // Upper bound matches JS Number.MAX_SAFE_INTEGER and prevents int64 overflow in +1000 check.
+        data.revision is int &&
+        data.revision >= 1 &&
+        data.revision <= 9007199254740991 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPresenceDoc(data) {
+      let requiredKeys = [
+        'schemaVersion',
+        'clientDevice',
+        'activeAt',
+        'isActive'
+      ];
+      let allowedKeys = [
+        'schemaVersion',
+        'clientDevice',
+        'activeAt',
+        'isActive',
+        'ivB64',
+        'ciphertextB64'
+      ];
+      return hasRequiredFields(data, requiredKeys) &&
+        hasOnlyAllowedFields(data, allowedKeys) &&
+        data.schemaVersion is int &&
+        data.schemaVersion == 1 &&
+        isValidClientDevice(data.clientDevice) &&
+        data.activeAt is timestamp &&
+        data.activeAt == request.time &&
+        data.isActive is bool &&
+        hasValidOptionalEncryptedStatus(data);
+    }
+
+    // ---------------------------------------------------------------
+    // Collection Rules
+    // ---------------------------------------------------------------
+
+    // Encryption metadata & key verifier (single profile doc per user).
+    // Collection listing on /users/{uid}/meta is denied by omission.
+    match /users/{uid}/meta/profile {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        isValidProfile(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) &&
+        isValidProfile(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwner(uid);
+    }
+
+    // Encrypted habit/fitness vault state, rules, and daily logs.
+    match /users/{uid}/vault/{docId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        isValidVaultDocId(docId) &&
+        isValidVaultDoc(request.resource.data);
+      allow update: if isOwner(uid) &&
+        isValidVaultDocId(docId) &&
+        isValidVaultDoc(request.resource.data) &&
+        isValidRevisionUpdate();
+      allow delete: if isOwner(uid);
+    }
+
+    // Per-device active presence with optional tiny encrypted status.
+    match /users/{uid}/presence/{deviceId} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) &&
+        isValidPresenceDeviceId(deviceId) &&
+        isValidPresenceDoc(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // ---------------------------------------------------------------
+    // Default Deny Everything Else
+    // ---------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

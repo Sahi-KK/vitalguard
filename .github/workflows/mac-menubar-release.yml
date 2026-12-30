@@ -1,0 +1,73 @@
+name: Mac Menu-Bar Release (Unsigned ₹0)
+
+# Cost-protection note:
+# Public repositories receive unlimited free GitHub Actions minutes.
+# Private repositories receive 2,000 free Linux-equivalent min/month, and
+# `macos-latest` consumes minutes at a 10x multiplier (~200 macOS min/month max).
+# Therefore this workflow runs ONLY on manual `workflow_dispatch` or `mac-v*` tags,
+# NEVER on every push, to keep VitalGuard at ₹0 forever.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "mac-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-menubar-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-macos-arm64:
+    name: Build Unsigned macOS arm64 (.dmg & .zip)
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify shared assets and vendor copies are in sync
+        run: node scripts/sync_shared.mjs --check
+
+      - name: Run Mac Menu-Bar core unit tests
+        run: node --test mac-menubar/tests/*.test.mjs
+
+      - name: Install Mac Menu-Bar dependencies
+        working-directory: mac-menubar
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Run build script (if defined)
+        working-directory: mac-menubar
+        run: npm run build --if-present
+
+      - name: Package unsigned ad-hoc macOS .dmg and .zip (₹0, no Apple Developer fee)
+        working-directory: mac-menubar
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npx electron-builder --mac dmg zip --publish never
+          ls -lh dist/*.dmg dist/*.zip
+
+      - name: Upload macOS arm64 release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitalguard-mac-menubar-arm64
+          path: |
+            mac-menubar/dist/*.dmg
+            mac-menubar/dist/*.zip
+          retention-days: 30
+          if-no-files-found: error

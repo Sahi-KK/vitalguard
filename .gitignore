@@ -1,0 +1,39 @@
+# Dependencies & build outputs
+node_modules/
+web/dist/
+mac-menubar/dist/
+build-artifacts/
+coverage/
+
+# Local environment & Firebase project binding (never commit credentials)
+.env
+.env.local
+.env.*.local
+.firebaserc
+.firebase/
+google-services.json
+*-service-account*.json
+*.pem
+
+# Signing keys & packaged binaries
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+*.dmg
+*.zip
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Gradle & Android local builds
+.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
+# OS / Editor noise
+.DS_Store
+*.log

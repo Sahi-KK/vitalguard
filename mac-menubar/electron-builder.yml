@@ -1,0 +1,44 @@
+appId: "app.vitalguard.menubar"
+productName: "VitalGuard"
+copyright: "VitalGuard (Local-First E2EE)"
+
+directories:
+  output: "dist"
+  buildResources: "assets"
+
+asar: true
+
+files:
+  - "src/**/*"
+  - "assets/**/*"
+  - "package.json"
+  - "!tests/**/*"
+  - "!dist/**/*"
+  - "!eslint.config.mjs"
+  - "!**/*.map"
+  - "!**/.DS_Store"
+
+mac:
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  category: "public.app-category.healthcare-fitness"
+  icon: "assets/icon.png"
+  target:
+    - "dmg"
+    - "zip"
+  extendInfo:
+    LSUIElement: true
+    NSCameraUsageDescription: "VitalGuard runs an optional, tap-to-run local camera check in memory to estimate ambient light and desk posture distance. No images or videos are ever saved, logged, or uploaded."
+
+dmg:
+  sign: false
+  title: "VitalGuard"
+
+linux:
+  category: "Utility"
+  icon: "assets/icon.png"
+  target:
+    - "AppImage"
+
+publish: null
