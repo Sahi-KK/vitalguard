@@ -1,4 +1,4 @@
-export const DEFAULT_TIMEZONE: 'Asia/Kolkata';
+export const DEFAULT_TIMEZONE: string;
 
 export interface TzDateParts {
   year: number;
