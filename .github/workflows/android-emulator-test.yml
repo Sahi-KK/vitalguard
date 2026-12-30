@@ -9,7 +9,7 @@ permissions:
 jobs:
   emulator-e2e:
     name: Run VitalGuard APK on Real Android 34 Emulator
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
 
     steps:
@@ -38,200 +38,71 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          ls -la /dev/kvm || true
+          ls -la /dev/kvm || echo "::warning::/dev/kvm not present on runner"
 
-      - name: Boot Android 34 Emulator & Run Interactive E2E Script
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            mkdir -p emulator_report
-            PKG="com.vitalguard.app.debug"
-            ACT="com.vitalguard.app.MainActivity"
-            APK="android/app/build/outputs/apk/debug/app-debug.apk"
+      - name: Install Android 34 System Image & Boot Emulator
+        id: emu
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p emulator_report
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
+          EMULATOR="$SDK_ROOT/emulator/emulator"
 
-            adb wait-for-device
-            adb install -r "$APK"
-            adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
-            adb shell pm grant "$PKG" android.permission.ACTIVITY_RECOGNITION || true
-            adb shell appops set "$PKG" GET_USAGE_STATS allow || true
-            adb logcat -c
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator" 2>&1 | tee emulator_report/sdk.log
+          echo "no" | "$AVDMANAGER" create avd --force -n vitalguard_avd -k "system-images;android-34;google_apis;x86_64" -d pixel_6 2>&1 | tee emulator_report/avd.log
 
-            python3 - <<'PY'
-            import re, subprocess, time, xml.etree.ElementTree as ET
-            from pathlib import Path
+          ACCEL_FLAG="-accel on"
+          if [ ! -e /dev/kvm ]; then
+            echo "::warning::No /dev/kvm — falling back to software acceleration"
+            ACCEL_FLAG="-accel off"
+          fi
 
-            PKG = "com.vitalguard.app.debug"
-            OUT = Path("emulator_report")
-            report = []
+          nohup "$EMULATOR" -avd vitalguard_avd -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim $ACCEL_FLAG > emulator_report/emulator.log 2>&1 &
+          EMU_PID=$!
+          echo "EMU_PID=$EMU_PID" >> "$GITHUB_ENV"
 
-            def sh(*args, check=True):
-                return subprocess.run(args, check=check, capture_output=True, text=True)
+          adb wait-for-device
+          BOOTED=0
+          for i in $(seq 1 90); do
+            VAL=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            if [ "$VAL" = "1" ]; then
+              BOOTED=1
+              echo "::notice::Android 34 emulator booted in ~$((i * 3))s"
+              break
+            fi
+            if ! kill -0 "$EMU_PID" 2>/dev/null; then
+              echo "::error::Emulator process exited early!"
+              tail -n 30 emulator_report/emulator.log | while IFS= read -r line; do echo "::error::EMU: $line"; done
+              exit 1
+            fi
+            sleep 3
+          done
+          if [ "$BOOTED" != "1" ]; then
+            echo "::error::Emulator failed to finish booting within 270s"
+            exit 1
+          fi
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82 || true
 
-            def screenshot(name):
-                p = OUT / f"{name}.png"
-                res = subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, capture_output=True)
-                p.write_bytes(res.stdout)
-                report.append(f"SHOT: {name}.png ({len(res.stdout)} bytes)")
+      - name: Run VitalGuard Interactive E2E Driver
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p emulator_report
+          python3 scripts/android_emulator_e2e.py 2>&1 | tee emulator_report/e2e.log
 
-            def dump_nodes():
-                for _ in range(3):
-                    sh("adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
-                    xml = sh("adb", "shell", "cat", "/sdcard/ui.xml", check=False).stdout
-                    if "<hierarchy" in xml:
-                        try:
-                            return list(ET.fromstring(xml[xml.index("<hierarchy"):]).iter("node"))
-                        except ET.ParseError:
-                            pass
-                    time.sleep(1.0)
-                return []
-
-            def bounds_center(node):
-                m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
-                if not m:
-                    return None
-                x1, y1, x2, y2 = map(int, m.groups())
-                return ((x1 + x2) // 2, (y1 + y2) // 2)
-
-            def find_text(substr, nodes=None):
-                nodes = nodes if nodes is not None else dump_nodes()
-                low = substr.lower()
-                for n in nodes:
-                    t = (n.attrib.get("text") or "") + " " + (n.attrib.get("content-desc") or "")
-                    if low in t.lower():
-                        return n
-                return None
-
-            def tap_text(substr, scroll_tries=2, timeout=6):
-                deadline = time.time() + timeout
-                while time.time() < deadline:
-                    n = find_text(substr)
-                    if n is not None:
-                        c = bounds_center(n)
-                        if c:
-                            sh("adb", "shell", "input", "tap", str(c[0]), str(c[1]))
-                            time.sleep(1.2)
-                            return True
-                    time.sleep(0.8)
-                for _ in range(scroll_tries):
-                    sh("adb", "shell", "input", "swipe", "540", "1700", "540", "700", "300")
-                    time.sleep(1.0)
-                    n = find_text(substr)
-                    if n is not None:
-                        c = bounds_center(n)
-                        if c:
-                            sh("adb", "shell", "input", "tap", str(c[0]), str(c[1]))
-                            time.sleep(1.2)
-                            return True
-                return False
-
-            def assert_alive(step):
-                pid = sh("adb", "shell", "pidof", PKG, check=False).stdout.strip()
-                if not pid:
-                    raise RuntimeError(f"App process died at step: {step}")
-                report.append(f"ALIVE [{step}] pid={pid}")
-
-            # 1. Launch app
-            res = sh("adb", "shell", "am", "start", "-W", "-n", f"{PKG}/com.vitalguard.app.MainActivity")
-            report.append("LAUNCH: " + res.stdout.strip().replace("\n", " | "))
-            time.sleep(2.5)
-            # Dismiss runtime permission dialog if shown
-            for _ in range(3):
-                if find_text("Allow"):
-                    tap_text("Allow", scroll_tries=0, timeout=2)
-                    time.sleep(0.8)
-                elif find_text("While using the app"):
-                    tap_text("While using the app", scroll_tries=0, timeout=2)
-                    time.sleep(0.8)
-                else:
-                    break
-            assert_alive("lock_screen")
-            screenshot("01_lock_screen")
-
-            # 2. Create E2EE vault
-            nodes = dump_nodes()
-            edits = [n for n in nodes if n.attrib.get("class") == "android.widget.EditText"]
-            report.append(f"LOCK_EDIT_COUNT: {len(edits)}")
-            if len(edits) >= 2:
-                for idx in (0, 1):
-                    c = bounds_center(edits[idx])
-                    sh("adb", "shell", "input", "tap", str(c[0]), str(c[1]))
-                    time.sleep(0.4)
-                    sh("adb", "shell", "input", "text", "TestPass123!")
-                    time.sleep(0.4)
-                sh("adb", "shell", "input", "keyevent", "4")  # hide keyboard
-                time.sleep(0.7)
-            ok = tap_text("Create Local Encrypted Vault", scroll_tries=2, timeout=5)
-            report.append(f"CREATE_VAULT_TAPPED: {ok}")
-            # Wait for async PBKDF2-210k off UI thread
-            unlocked = False
-            for _ in range(25):
-                if find_text("Hydration") or find_text("60s Craving Pause"):
-                    unlocked = True
-                    break
-                time.sleep(1.0)
-            report.append(f"VAULT_UNLOCKED: {unlocked}")
-            assert_alive("today_unlocked")
-            screenshot("02_today_unlocked")
-
-            if unlocked:
-                # 3. Log water +250 ml
-                tap_text("+250 ml", scroll_tries=2, timeout=4)
-                time.sleep(0.8)
-                has_250 = find_text("250 /") is not None
-                report.append(f"WATER_250_UPDATED: {has_250}")
-
-                # 4. Toggle Watchdog & verify foreground service
-                if tap_text("Start Watchdog", scroll_tries=1, timeout=3):
-                    time.sleep(2.0)
-                    svcs = sh("adb", "shell", "dumpsys", "activity", "services", PKG, check=False).stdout
-                    (OUT / "services.txt").write_text(svcs)
-                    fgs_ok = "WatchdogForegroundService" in svcs
-                    report.append(f"WATCHDOG_FGS_RUNNING: {fgs_ok}")
-                    screenshot("02b_watchdog_on")
-
-                # 5. Open 60s Craving Pause overlay
-                sh("adb", "shell", "input", "swipe", "540", "700", "540", "1700", "250")
-                time.sleep(0.8)
-                if tap_text("60s Craving Pause", scroll_tries=2, timeout=4):
-                    time.sleep(2.2)
-                    assert_alive("pause_activity")
-                    screenshot("03_pause_activity")
-                    tap_text("Water & Skip", scroll_tries=2, timeout=4)
-                    time.sleep(1.0)
-
-                # 6. Navigate remaining tabs
-                for tab, shot in [("Pillars", "04_pillars"), ("Care", "05_care"), ("Move", "06_move"), ("More", "07_settings")]:
-                    if tap_text(tab, scroll_tries=0, timeout=4):
-                        time.sleep(1.2)
-                        assert_alive(tab.lower())
-                        screenshot(shot)
-                if tap_text("Posture Cam", scroll_tries=0, timeout=3):
-                    time.sleep(1.0)
-                    assert_alive("posture_cam")
-                    screenshot("08_posture_cam")
-                if tap_text("Rules", scroll_tries=0, timeout=3):
-                    time.sleep(1.0)
-                    assert_alive("rules")
-                    screenshot("09_rules")
-
-            # 7. Capture logcat and check for fatal crashes / ANRs
-            log = sh("adb", "logcat", "-d", "-v", "time", check=False).stdout
-            (OUT / "logcat.txt").write_text(log)
-            fatal_hits = [line for line in log.splitlines() if "FATAL EXCEPTION" in line or f"ANR in {PKG}" in line]
-            report.append(f"FATAL_OR_ANR_LINES: {len(fatal_hits)}")
-            for h in fatal_hits[:10]:
-                report.append("  ERR: " + h)
-            (OUT / "test_report.txt").write_text("\n".join(report) + "\n")
-            print("\n".join(report))
-            if fatal_hits or not unlocked:
-                raise SystemExit(1)
-            PY
+      - name: Shut down emulator
+        if: always()
+        shell: bash
+        run: |
+          adb emu kill >/dev/null 2>&1 || true
+          if [ -n "${EMU_PID:-}" ]; then kill "$EMU_PID" >/dev/null 2>&1 || true; fi
 
       - name: Upload emulator screenshots & logs
         if: always()
