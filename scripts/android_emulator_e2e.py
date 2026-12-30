@@ -136,11 +136,16 @@ def main() -> int:
     emit("LAUNCH: " + launch.stdout.strip().replace("\n", " | "))
     time.sleep(3.0)
 
-    # Dismiss any system permission dialogs
-    for _ in range(3):
-        if find_node("Allow") is not None:
+    # Dismiss any system permission dialogs or emulator Pixel Launcher ANR popups
+    for _ in range(5):
+        nodes_init = dump_nodes()
+        if find_node("isn't responding", nodes_init) is not None and find_node("Close app", nodes_init) is not None:
+            emit("DISMISSING_SYSTEM_ANR_DIALOG")
+            tap_text("Close app", scroll_tries=0, timeout=2)
+            time.sleep(1.0)
+        elif find_node("Allow", nodes_init) is not None:
             tap_text("Allow", scroll_tries=0, timeout=2)
-        elif find_node("While using the app") is not None:
+        elif find_node("While using the app", nodes_init) is not None:
             tap_text("While using the app", scroll_tries=0, timeout=2)
         else:
             break
