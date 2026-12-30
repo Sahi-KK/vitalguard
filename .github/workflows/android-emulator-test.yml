@@ -50,6 +50,9 @@ jobs:
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
           EMULATOR="$SDK_ROOT/emulator/emulator"
+          export PATH="$SDK_ROOT/platform-tools:$SDK_ROOT/emulator:$PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/emulator" >> "$GITHUB_PATH"
 
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" --install "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator" 2>&1 | tee emulator_report/sdk.log
