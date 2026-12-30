@@ -144,21 +144,55 @@ class PostureCheckController(
 
     private fun imageProxyToRgb565Bitmap(imageProxy: ImageProxy): Bitmap? {
         if (imageProxy.format != ImageFormat.YUV_420_888 || imageProxy.planes.size < 3) return null
-        val yBuffer = imageProxy.planes[0].buffer
-        val uBuffer = imageProxy.planes[1].buffer
-        val vBuffer = imageProxy.planes[2].buffer
-        val ySize = yBuffer.remaining()
-        val uSize = uBuffer.remaining()
-        val vSize = vBuffer.remaining()
+        val width = imageProxy.width
+        val height = imageProxy.height
+        val yPlane = imageProxy.planes[0]
+        val uPlane = imageProxy.planes[1]
+        val vPlane = imageProxy.planes[2]
 
-        val nv21 = ByteArray(ySize + uSize + vSize)
-        yBuffer.get(nv21, 0, ySize)
-        vBuffer.get(nv21, ySize, vSize)
-        uBuffer.get(nv21, ySize + vSize, uSize)
+        val nv21 = ByteArray(width * height + (width * height) / 2)
+
+        // Copy Y plane respecting rowStride and pixelStride
+        val yBuf = yPlane.buffer
+        val yRowStride = yPlane.rowStride
+        val yPixelStride = yPlane.pixelStride
+        var outPos = 0
+        for (row in 0 until height) {
+            val rowStart = row * yRowStride
+            if (yPixelStride == 1) {
+                yBuf.position(rowStart)
+                yBuf.get(nv21, outPos, width)
+                outPos += width
+            } else {
+                for (col in 0 until width) {
+                    nv21[outPos++] = yBuf.get(rowStart + col * yPixelStride)
+                }
+            }
+        }
+
+        // Interleave VU for NV21 respecting chroma rowStride and pixelStride
+        val uBuf = uPlane.buffer
+        val vBuf = vPlane.buffer
+        val uvRowStride = uPlane.rowStride
+        val uvPixelStride = uPlane.pixelStride
+        val vRowStride = vPlane.rowStride
+        val vPixelStride = vPlane.pixelStride
+        val chromaHeight = height / 2
+        val chromaWidth = width / 2
+        for (row in 0 until chromaHeight) {
+            for (col in 0 until chromaWidth) {
+                val vIdx = row * vRowStride + col * vPixelStride
+                val uIdx = row * uvRowStride + col * uvPixelStride
+                if (outPos + 1 < nv21.size && vIdx < vBuf.limit() && uIdx < uBuf.limit()) {
+                    nv21[outPos++] = vBuf.get(vIdx)
+                    nv21[outPos++] = uBuf.get(uIdx)
+                }
+            }
+        }
 
         val out = ByteArrayOutputStream()
-        val yuv = YuvImage(nv21, ImageFormat.NV21, imageProxy.width, imageProxy.height, null)
-        yuv.compressToJpeg(Rect(0, 0, imageProxy.width, imageProxy.height), 72, out)
+        val yuv = YuvImage(nv21, ImageFormat.NV21, width, height, null)
+        yuv.compressToJpeg(Rect(0, 0, width, height), 72, out)
         val jpegBytes = out.toByteArray()
         val opts = BitmapFactory.Options().apply {
             inPreferredConfig = Bitmap.Config.RGB_565

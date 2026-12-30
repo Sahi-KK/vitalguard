@@ -388,4 +388,20 @@ class VaultSchemasAndLogicTest {
         val leaky = vaultRec.toJson().replace("\"cloudUid\": null", "\"cloudUid\": null, \"passphrase\": \"oops\"")
         assertFalse(VaultSchemas.validateImportBackup(leaky).valid)
     }
+
+    @Test
+    fun testStillnessTickFiresWithoutStepEvents() {
+        val rules = HabitEngine.createDefaultRules()
+        val detector = WatchdogLogic.StillnessDetector()
+        // 2026-12-29 05:30:00Z = 11:00 AM IST (waking daytime window)
+        val startMs = 1_798_522_200_000L
+        assertNull(detector.onStepCounter(1000L, startMs, rules, inQuietHours = false))
+        // No further step events arrive while user sits still — poll tick checks elapsed stillness
+        assertNull(detector.evaluateStillnessTick(startMs + 60 * 60_000L, rules, inQuietHours = false))
+        val alert = detector.evaluateStillnessTick(startMs + 95 * 60_000L, rules, inQuietHours = false)
+        assertNotNull(alert)
+        assertEquals("posture_breaks", alert?.pillar)
+        // Quiet hours suppress stillness alert
+        assertNull(detector.evaluateStillnessTick(startMs + 200 * 60_000L, rules, inQuietHours = true))
+    }
 }

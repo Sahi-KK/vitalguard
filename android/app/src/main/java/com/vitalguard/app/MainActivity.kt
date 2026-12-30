@@ -51,6 +51,7 @@ import com.vitalguard.app.ui.screens.WorkoutScreen
 import com.vitalguard.app.ui.theme.VitalGuardTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.charset.StandardCharsets
 
@@ -62,6 +63,7 @@ class MainActivity : FragmentActivity() {
 
     private val app: VitalGuardApp get() = application as VitalGuardApp
     private var privacyCurtainState = mutableStateOf(false)
+    private var watchdogActiveState = mutableStateOf(false)
 
     private val runtimePermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -69,6 +71,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        watchdogActiveState.value = app.prefs.watchdogEnabled
         requestOptionalWatchdogPermissions()
 
         setContent {
@@ -81,8 +84,10 @@ class MainActivity : FragmentActivity() {
             val scope = rememberCoroutineScope()
 
             var selectedTab by remember { mutableStateOf("today") }
-            var watchdogActive by remember { mutableStateOf(app.prefs.watchdogEnabled) }
+            val watchdogActive by watchdogActiveState
             var manualQuiet by remember { mutableStateOf(app.prefs.manualQuietMode) }
+            var lockBusy by remember { mutableStateOf(false) }
+            var lockError by remember { mutableStateOf<String?>(null) }
             val showCurtain by privacyCurtainState
 
             VitalGuardTheme(themeMode = themeMode) {
@@ -92,29 +97,52 @@ class MainActivity : FragmentActivity() {
                         hasPin = app.lockManager.hasPinConfigured(),
                         canUseBiometric = app.lockManager.canUseBiometricOrDeviceCredential(),
                         privacyCurtainActive = isUnlocked && showCurtain,
+                        busy = lockBusy,
+                        externalError = lockError,
                         onCreateVault = { pass, pin ->
-                            if (pin.isNotEmpty()) app.lockManager.setPin(pin)
-                            if (app.vault.createVault(pass)) {
-                                privacyCurtainState.value = false
-                                null
-                            } else {
-                                "Failed to initialize encrypted vault."
+                            lockBusy = true
+                            lockError = null
+                            scope.launch {
+                                val ok = withContext(Dispatchers.Default) {
+                                    if (pin.isNotEmpty()) app.lockManager.setPin(pin)
+                                    app.vault.createVault(pass)
+                                }
+                                lockBusy = false
+                                if (ok) {
+                                    privacyCurtainState.value = false
+                                } else {
+                                    lockError = "Failed to initialize encrypted vault."
+                                }
                             }
                         },
                         onUnlockPassphrase = { pass ->
-                            if (app.vault.unlock(pass)) {
-                                privacyCurtainState.value = false
-                                null
-                            } else {
-                                "Wrong passphrase."
+                            lockBusy = true
+                            lockError = null
+                            scope.launch {
+                                val ok = withContext(Dispatchers.Default) {
+                                    app.vault.unlock(pass)
+                                }
+                                lockBusy = false
+                                if (ok) {
+                                    privacyCurtainState.value = false
+                                } else {
+                                    lockError = "Wrong passphrase."
+                                }
                             }
                         },
                         onUnlockPin = { pin ->
-                            if (app.lockManager.verifyPin(pin)) {
-                                privacyCurtainState.value = false
-                                null
-                            } else {
-                                "Incorrect PIN."
+                            lockBusy = true
+                            lockError = null
+                            scope.launch {
+                                val ok = withContext(Dispatchers.Default) {
+                                    app.lockManager.verifyPin(pin)
+                                }
+                                lockBusy = false
+                                if (ok) {
+                                    privacyCurtainState.value = false
+                                } else {
+                                    lockError = "Incorrect PIN."
+                                }
                             }
                         },
                         onRequestBiometric = {
@@ -177,7 +205,7 @@ class MainActivity : FragmentActivity() {
                                     )
                                 }
                             }
-                            Box {
+                            Box(modifier = Modifier.weight(1f)) {
                             when (selectedTab) {
                                 "today" -> TodayScreen(
                                     state = state,
@@ -228,11 +256,21 @@ class MainActivity : FragmentActivity() {
                                     },
                                     onToggleWatchdog = {
                                         val next = !watchdogActive
-                                        watchdogActive = next
-                                        app.prefs.watchdogEnabled = next
                                         val svc = Intent(this@MainActivity, WatchdogForegroundService::class.java)
-                                        if (next) ContextCompat.startForegroundService(this@MainActivity, svc)
-                                        else stopService(svc)
+                                        if (next) {
+                                            try {
+                                                ContextCompat.startForegroundService(this@MainActivity, svc)
+                                                watchdogActiveState.value = true
+                                                app.prefs.watchdogEnabled = true
+                                            } catch (_: Exception) {
+                                                watchdogActiveState.value = false
+                                                app.prefs.watchdogEnabled = false
+                                            }
+                                        } else {
+                                            stopService(svc)
+                                            watchdogActiveState.value = false
+                                            app.prefs.watchdogEnabled = false
+                                        }
                                     },
                                     onOpenWorkout = { selectedTab = "workout" }
                                 )
@@ -345,6 +383,7 @@ class MainActivity : FragmentActivity() {
                                     },
                                     onWipeAll = {
                                         stopService(Intent(this@MainActivity, WatchdogForegroundService::class.java))
+                                        watchdogActiveState.value = false
                                         app.vault.wipeAllLocalData()
                                     }
                                 )
@@ -359,6 +398,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        watchdogActiveState.value = app.prefs.watchdogEnabled
         if (app.vault.isUnlocked.value &&
             app.lockManager.shouldAutoLockOnForeground(app.prefs.autoLockMinutes)
         ) {

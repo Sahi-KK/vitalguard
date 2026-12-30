@@ -40,11 +40,24 @@ class ActionBroadcastReceiver : BroadcastReceiver() {
                 if (notifId > 0) NotificationManagerCompat.from(context).cancel(notifId)
                 app.prefs.resetSnoozeCount(templateId)
                 if (app.vault.isUnlocked.value) {
+                    val todayIso = com.vitalguard.app.core.IstTime.getIstIsoDate()
                     app.vault.mutateState { st ->
-                        when (pillar) {
-                            "eye_care_screen" -> HabitEngine.recordEyeBreak(st)
-                            "posture_breaks" -> HabitEngine.recordStandBreak(st)
-                            "hydration" -> HabitEngine.logWater(st, 250)
+                        when {
+                            pillar == "eye_care_screen" -> HabitEngine.recordEyeBreak(st)
+                            pillar == "posture_breaks" -> HabitEngine.recordStandBreak(st)
+                            pillar == "hydration" -> HabitEngine.logWater(st, 250)
+                            templateId.startsWith("skin_am") -> HabitEngine.updateSkincare(st, "am")
+                            templateId.startsWith("skin_spf") -> HabitEngine.updateSkincare(st, "spf")
+                            templateId.startsWith("skin_post_workout") -> HabitEngine.updateSkincare(st, "post_workout")
+                            templateId.startsWith("skin_pm") -> HabitEngine.updateSkincare(st, "pm")
+                            templateId.contains("lip") -> HabitEngine.updateSkincare(st, "lip_balm")
+                            templateId.startsWith("oral_am") -> if (!st.oral.amBrush) HabitEngine.toggleOral(st, "am") else st
+                            templateId.startsWith("oral_pm") -> if (!st.oral.pmBrush) HabitEngine.toggleOral(st, "pm") else st
+                            templateId.startsWith("hair_wash") -> HabitEngine.markHairWash(st, todayIso)
+                            templateId.startsWith("hair_pillow") -> HabitEngine.markPillowcaseChanged(st, todayIso)
+                            templateId.contains("breakfast") -> HabitEngine.markMeal(st, "breakfast", true)
+                            templateId.contains("wake_mission") -> HabitEngine.completeWakeMission(st)
+                            templateId.contains("wind_down") -> HabitEngine.startWindDown(st)
                             else -> st
                         }
                     }

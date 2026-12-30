@@ -27,6 +27,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.net.Uri
 import com.vitalguard.app.core.VaultSchemas
 import com.vitalguard.app.data.AppPreferences
 import com.vitalguard.app.notifications.VitalGuardNotifications
@@ -57,11 +62,46 @@ fun SettingsScreen(
     onWipeAll: () -> Unit
 ) {
     val context = LocalContext.current
-    val hasUsageAccess = remember { checkUsageAccess(context) }
-    val hasNotifPerm = remember { VitalGuardNotifications.hasNotificationPermission(context) }
-    val ignoringBattery = remember {
-        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        pm.isIgnoringBatteryOptimizations(context.packageName)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasUsageAccess by remember { mutableStateOf(checkUsageAccess(context)) }
+    var hasNotifPerm by remember { mutableStateOf(VitalGuardNotifications.hasNotificationPermission(context)) }
+    var ignoringBattery by remember {
+        mutableStateOf(
+            (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .isIgnoringBatteryOptimizations(context.packageName)
+        )
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasUsageAccess = checkUsageAccess(context)
+                hasNotifPerm = VitalGuardNotifications.hasNotificationPermission(context)
+                ignoringBattery = (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                    .isIgnoringBatteryOptimizations(context.packageName)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    fun openSettingsSafely(primaryAction: String): String? {
+        return try {
+            context.startActivity(Intent(primaryAction))
+            null
+        } catch (_: Exception) {
+            try {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null)
+                    )
+                )
+                "Opened App Info — enable permission inside App Settings."
+            } catch (_: Exception) {
+                "Could not open Android Settings on this device."
+            }
+        }
     }
 
     var sparkJson by remember { mutableStateOf("") }
@@ -142,14 +182,14 @@ fun SettingsScreen(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
+                        onClick = { statusNote = openSettingsSafely(Settings.ACTION_USAGE_ACCESS_SETTINGS) },
                         modifier = Modifier.heightIn(min = 44.dp)
                     ) {
                         Text("Usage Access")
                     }
                     OutlinedButton(
                         onClick = {
-                            context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            statusNote = openSettingsSafely(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                         },
                         modifier = Modifier.heightIn(min = 44.dp)
                     ) {

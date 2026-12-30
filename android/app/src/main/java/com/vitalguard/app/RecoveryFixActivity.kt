@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import com.vitalguard.app.core.CoachTemplates
 import com.vitalguard.app.core.HabitEngine
 import com.vitalguard.app.notifications.VitalGuardNotifications
@@ -34,6 +36,7 @@ class RecoveryFixActivity : ComponentActivity() {
         val app = application as VitalGuardApp
         val fixId = intent.getStringExtra(VitalGuardNotifications.EXTRA_RECOVERY_FIX_ID) ?: "fix_water_walk_protein"
         val pillarFallback = intent.getStringExtra(VitalGuardNotifications.EXTRA_PILLAR) ?: "eating_snacking"
+        val notifId = intent.getIntExtra(VitalGuardNotifications.EXTRA_NOTIFICATION_ID, -1)
         val fix = CoachTemplates.resolveRecoveryFix(app.vault.catalog, fixId)
             ?: CoachTemplates.resolveRecoveryFix(app.vault.catalog, pillarFallback)
 
@@ -46,6 +49,7 @@ class RecoveryFixActivity : ComponentActivity() {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .safeDrawingPadding()
                             .verticalScroll(rememberScrollState())
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -68,6 +72,7 @@ class RecoveryFixActivity : ComponentActivity() {
 
                         Button(
                             onClick = {
+                                if (notifId > 0) NotificationManagerCompat.from(this@RecoveryFixActivity).cancel(notifId)
                                 if (app.vault.isUnlocked.value) {
                                     app.vault.mutateState { HabitEngine.logWater(it, 500) }
                                     app.vault.appendEvent(
@@ -86,6 +91,7 @@ class RecoveryFixActivity : ComponentActivity() {
                         }
                         OutlinedButton(
                             onClick = {
+                                if (notifId > 0) NotificationManagerCompat.from(this@RecoveryFixActivity).cancel(notifId)
                                 if (app.vault.isUnlocked.value) {
                                     app.vault.appendEvent(
                                         pillar = fix?.pillar ?: pillarFallback,

@@ -69,6 +69,7 @@ class WatchdogForegroundService : Service(), SensorEventListener {
     private var screenReceiver: ScreenUnlockReceiver? = null
     private var sensorsRegistered = false
     private var lastEventQueryMs: Long = 0L
+    private var startupFailed = false
 
     override fun onCreate() {
         super.onCreate()
@@ -87,7 +88,14 @@ class WatchdogForegroundService : Service(), SensorEventListener {
         } else {
             0
         }
-        ServiceCompat.startForeground(this, VitalGuardNotifications.WATCHDOG_NOTIFICATION_ID, notif, type)
+        try {
+            ServiceCompat.startForeground(this, VitalGuardNotifications.WATCHDOG_NOTIFICATION_ID, notif, type)
+        } catch (_: Exception) {
+            // Android 14/15 can disallow specialUse FGS restarts from background OEM killers.
+            startupFailed = true
+            stopSelf()
+            return
+        }
 
         registerScreenReceiver()
         if (powerManager.isInteractive) {
@@ -98,6 +106,10 @@ class WatchdogForegroundService : Service(), SensorEventListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (startupFailed) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         return START_STICKY
     }
 
@@ -182,6 +194,12 @@ class WatchdogForegroundService : Service(), SensorEventListener {
                 val timerAlerts = screenTimer.onInteractiveTick(nowMs, inQuiet)
                 for (alert in timerAlerts) {
                     dispatchDecision(alert, nowMs)
+                }
+
+                // 3. Step/accel stillness tick (TYPE_STEP_COUNTER stops emitting when user sits still).
+                val stillAlert = stillnessDetector.evaluateStillnessTick(nowMs, rules, inQuiet)
+                if (stillAlert != null) {
+                    dispatchDecision(stillAlert, nowMs)
                 }
 
                 delay(POLL_INTERVAL_MS)

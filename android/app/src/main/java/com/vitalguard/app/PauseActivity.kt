@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -27,10 +28,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,6 +57,7 @@ class PauseActivity : ComponentActivity() {
         val swapTags = intent.getStringArrayListExtra(VitalGuardNotifications.EXTRA_SWAP_TAGS) ?: arrayListOf("swiggy", "zomato")
         val initialSeconds = intent.getIntExtra(VitalGuardNotifications.EXTRA_PAUSE_SECONDS, 60).coerceIn(15, 120)
         val recoveryFixId = intent.getStringExtra(VitalGuardNotifications.EXTRA_RECOVERY_FIX_ID) ?: "fix_water_walk_protein"
+        val notifId = intent.getIntExtra(VitalGuardNotifications.EXTRA_NOTIFICATION_ID, -1)
 
         val nudge = CoachTemplates.render(
             app.vault.catalog,
@@ -72,7 +76,7 @@ class PauseActivity : ComponentActivity() {
             VitalGuardTheme(themeMode = app.prefs.themeMode) {
                 val lifecycleOwner = LocalLifecycleOwner.current
                 var isVisible by remember { mutableStateOf(true) }
-                var secondsLeft by remember { mutableIntStateOf(initialSeconds) }
+                var secondsLeft by rememberSaveable { mutableIntStateOf(initialSeconds) }
 
                 DisposableEffect(lifecycleOwner) {
                     val observer = LifecycleEventObserver { _, event ->
@@ -108,6 +112,7 @@ class PauseActivity : ComponentActivity() {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .safeDrawingPadding()
                             .verticalScroll(rememberScrollState())
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -144,6 +149,7 @@ class PauseActivity : ComponentActivity() {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             Button(
                                 onClick = {
+                                    if (notifId > 0) NotificationManagerCompat.from(this@PauseActivity).cancel(notifId)
                                     if (app.vault.isUnlocked.value) {
                                         app.vault.mutateState { HabitEngine.logWater(it, 250) }
                                         app.vault.appendEvent(nudge.pillar, "pause_resisted", templateId, note = "Drank water & resisted urge")
@@ -156,6 +162,7 @@ class PauseActivity : ComponentActivity() {
                             }
                             OutlinedButton(
                                 onClick = {
+                                    if (notifId > 0) NotificationManagerCompat.from(this@PauseActivity).cancel(notifId)
                                     if (app.vault.isUnlocked.value) {
                                         app.vault.appendEvent(nudge.pillar, "slip_logged", templateId, note = "Opened recovery fix after pause", recoveryFixId = recoveryFixId)
                                     }

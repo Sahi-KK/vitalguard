@@ -198,7 +198,7 @@ object VitalGuardNotifications {
         }
         effectiveActions.take(3).forEachIndexed { idx, actionId ->
             val label = CoachTemplates.ACTION_LABELS[actionId] ?: actionId
-            val reqCode = ACTION_REQ_BASE + notifId + idx * 17
+            val reqCode = ACTION_REQ_BASE + (notifId - 2000) * 8 + idx
             val pending = when (actionId) {
                 CoachTemplates.ACTION_PAUSE_60S -> PendingIntent.getActivity(
                     context,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,15 +39,19 @@ fun LockScreen(
     hasPin: Boolean,
     canUseBiometric: Boolean,
     privacyCurtainActive: Boolean,
-    onCreateVault: (passphrase: String, optionalPin: String) -> String?,
-    onUnlockPassphrase: (passphrase: String) -> String?,
-    onUnlockPin: (pin: String) -> String?,
+    busy: Boolean = false,
+    externalError: String? = null,
+    onCreateVault: (passphrase: String, optionalPin: String) -> Unit,
+    onUnlockPassphrase: (passphrase: String) -> Unit,
+    onUnlockPin: (pin: String) -> Unit,
     onRequestBiometric: () -> Unit
 ) {
     var passphrase by remember { mutableStateOf("") }
     var confirmPass by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    val displayedError = errorMsg ?: externalError
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -55,8 +60,9 @@ fun LockScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 40.dp),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
@@ -88,6 +94,7 @@ fun LockScreen(
                     label = { Text("Vault passphrase (min 8 chars)") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -96,6 +103,7 @@ fun LockScreen(
                     label = { Text("Confirm passphrase") },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -105,20 +113,25 @@ fun LockScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(
                     onClick = {
-                        errorMsg = when {
-                            passphrase.length < 8 -> "Passphrase must be at least 8 characters."
-                            passphrase != confirmPass -> "Passphrases do not match."
-                            pin.isNotEmpty() && pin.length !in 4..6 -> "Quick PIN must be 4 to 6 digits."
-                            else -> onCreateVault(passphrase, pin)
+                        when {
+                            passphrase.length < 8 -> errorMsg = "Passphrase must be at least 8 characters."
+                            passphrase != confirmPass -> errorMsg = "Passphrases do not match."
+                            pin.isNotEmpty() && pin.length !in 4..6 -> errorMsg = "Quick PIN must be 4 to 6 digits."
+                            else -> {
+                                errorMsg = null
+                                onCreateVault(passphrase, pin)
+                            }
                         }
                     },
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
-                    Text("Create Local Encrypted Vault")
+                    Text(if (busy) "Encrypting Vault..." else "Create Local Encrypted Vault")
                 }
             } else {
                 Text(
@@ -129,6 +142,7 @@ fun LockScreen(
                     if (canUseBiometric) {
                         Button(
                             onClick = onRequestBiometric,
+                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth().height(50.dp)
                         ) {
                             Text("Unlock with Biometrics / Device Lock")
@@ -142,13 +156,18 @@ fun LockScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
+                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedButton(
-                            onClick = { errorMsg = onUnlockPin(pin) },
+                            onClick = {
+                                errorMsg = null
+                                onUnlockPin(pin)
+                            },
+                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth().height(48.dp)
                         ) {
-                            Text("Verify PIN")
+                            Text(if (busy) "Verifying..." else "Verify PIN")
                         }
                     }
                 } else {
@@ -163,35 +182,25 @@ fun LockScreen(
                         label = { Text("Vault passphrase") },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
+                        enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
-                        onClick = { errorMsg = onUnlockPassphrase(passphrase) },
+                        onClick = {
+                            errorMsg = null
+                            onUnlockPassphrase(passphrase)
+                        },
+                        enabled = !busy && passphrase.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth().height(50.dp)
                     ) {
-                        Text("Unlock Vault")
-                    }
-                    if (hasPin || canUseBiometric) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            if (canUseBiometric) {
-                                OutlinedButton(
-                                    onClick = onRequestBiometric,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("Biometric Check")
-                                }
-                            }
-                        }
+                        Text(if (busy) "Decrypting..." else "Unlock Vault")
                     }
                 }
             }
 
-            if (errorMsg != null) {
+            if (displayedError != null) {
                 Text(
-                    text = errorMsg!!,
+                    text = displayedError,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Medium

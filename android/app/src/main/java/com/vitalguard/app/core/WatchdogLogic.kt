@@ -336,6 +336,12 @@ object WatchdogLogic {
             return evaluateStillness(nowMs, rules, inQuietHours)
         }
 
+        fun evaluateStillnessTick(
+            nowMs: Long,
+            rules: VaultSchemas.RulesPayload,
+            inQuietHours: Boolean = false
+        ): WatchdogDecision? = evaluateStillness(nowMs, rules, inQuietHours)
+
         private fun evaluateStillness(
             nowMs: Long,
             rules: VaultSchemas.RulesPayload,
