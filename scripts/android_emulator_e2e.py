@@ -138,9 +138,9 @@ def main() -> int:
 
     # Dismiss any system permission dialogs
     for _ in range(3):
-        if find_node("Allow"):
+        if find_node("Allow") is not None:
             tap_text("Allow", scroll_tries=0, timeout=2)
-        elif find_node("While using the app"):
+        elif find_node("While using the app") is not None:
             tap_text("While using the app", scroll_tries=0, timeout=2)
         else:
             break
@@ -185,19 +185,19 @@ def main() -> int:
         cur_nodes = dump_nodes()
         last_texts = [n.attrib.get("text", "") for n in cur_nodes if n.attrib.get("text")]
         if (
-            find_node("Hydration", cur_nodes)
-            or find_node("60s Craving Pause", cur_nodes)
-            or find_node("Pillars", cur_nodes)
-            or find_node("Eating Window", cur_nodes)
+            find_node("Hydration", cur_nodes) is not None
+            or find_node("60s Craving Pause", cur_nodes) is not None
+            or find_node("Pillars", cur_nodes) is not None
+            or find_node("Eating Window", cur_nodes) is not None
         ):
             emit(f"VAULT_UNLOCKED after ~{i + 1} polls")
             unlocked = True
             break
-        err_node = (
-            find_node("do not match", cur_nodes)
-            or find_node("at least 8", cur_nodes)
-            or find_node("Failed to initialize", cur_nodes)
-        )
+        err_node = find_node("do not match", cur_nodes)
+        if err_node is None:
+            err_node = find_node("at least 8", cur_nodes)
+        if err_node is None:
+            err_node = find_node("Failed to initialize", cur_nodes)
         if err_node is not None:
             emit(f"VAULT_ERROR: {err_node.attrib.get('text', '')}", level="error")
             break
