@@ -156,33 +156,55 @@ def main() -> int:
     emit(f"LOCK_EDIT_COUNT: {len(edits)}")
 
     if len(edits) >= 2:
-        for idx in (0, 1):
-            c = bounds_center(edits[idx])
-            if c:
-                sh("adb", "shell", "input", "tap", str(c[0]), str(c[1]), check=False)
+        c0 = bounds_center(edits[0])
+        if c0:
+            sh("adb", "shell", "input", "tap", str(c0[0]), str(c0[1]), check=False)
+            time.sleep(0.5)
+            sh("adb", "shell", "input", "text", "VitalPass1234", check=False)
+            time.sleep(0.4)
+            sh("adb", "shell", "input", "keyevent", "4", check=False)  # hide IME before tapping field 1
+            time.sleep(0.6)
+        nodes2 = dump_nodes()
+        edits2 = [n for n in nodes2 if n.attrib.get("class") == "android.widget.EditText"]
+        if len(edits2) >= 2:
+            c1 = bounds_center(edits2[1])
+            if c1:
+                sh("adb", "shell", "input", "tap", str(c1[0]), str(c1[1]), check=False)
+                time.sleep(0.5)
+                sh("adb", "shell", "input", "text", "VitalPass1234", check=False)
                 time.sleep(0.4)
-                sh("adb", "shell", "input", "text", "TestPass123!", check=False)
-                time.sleep(0.4)
-        sh("adb", "shell", "input", "keyevent", "4", check=False)  # hide IME
-        time.sleep(0.8)
+                sh("adb", "shell", "input", "keyevent", "4", check=False)  # hide IME before tapping button
+                time.sleep(0.7)
 
     tapped_create = tap_text("Create Local Encrypted Vault", scroll_tries=2, timeout=5)
     emit(f"CREATE_VAULT_TAPPED: {tapped_create}")
 
     unlocked = False
+    last_texts: list[str] = []
     for i in range(30):
         cur_nodes = dump_nodes()
-        if find_node("Hydration", cur_nodes) or find_node("60s Craving Pause", cur_nodes):
+        last_texts = [n.attrib.get("text", "") for n in cur_nodes if n.attrib.get("text")]
+        if (
+            find_node("Hydration", cur_nodes)
+            or find_node("60s Craving Pause", cur_nodes)
+            or find_node("Pillars", cur_nodes)
+            or find_node("Eating Window", cur_nodes)
+        ):
             emit(f"VAULT_UNLOCKED after ~{i + 1} polls")
             unlocked = True
             break
-        err_node = find_node("do not match", cur_nodes) or find_node("Failed to initialize", cur_nodes)
+        err_node = (
+            find_node("do not match", cur_nodes)
+            or find_node("at least 8", cur_nodes)
+            or find_node("Failed to initialize", cur_nodes)
+        )
         if err_node is not None:
             emit(f"VAULT_ERROR: {err_node.attrib.get('text', '')}", level="error")
             break
         time.sleep(1.0)
 
     if not unlocked:
+        emit("TIMEOUT_TEXTS: " + " | ".join(last_texts[:15]), level="error")
         emit("VAULT_UNLOCK_TIMEOUT", level="error")
         failures += 1
         screenshot("02_unlock_failed")
