@@ -255,9 +255,14 @@ export function App() {
         initialized={vault.status.initialized}
         busy={vault.busy}
         error={vault.error}
+        defaultSparkConfig={prefs.sparkConfig}
         onUnlock={vault.unlock}
         onCreateVault={vault.initialize}
         onImportBackup={vault.cloud.importBackup}
+        onCloudSignIn={async (params) => {
+          handleUpdatePrefs({ sparkConfig: params.sparkConfig });
+          await vault.cloud.signInFromCloud(params);
+        }}
         onWipeReset={() => handleWipeAll(false)}
       />
     );

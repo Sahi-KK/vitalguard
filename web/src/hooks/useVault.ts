@@ -434,6 +434,26 @@ export function useVault(initialSparkConfig: SparkConfig | null) {
           setBusy(false);
         }
       },
+      signInFromCloud: async (params: {
+        sparkConfig: SparkConfig;
+        email: string;
+        password: string;
+        passphrase: string;
+      }) => {
+        setBusy(true);
+        setError(null);
+        try {
+          const snap = await storeRef.current!.signInExistingCloudAccount(params);
+          syncSnapshot();
+          return snap;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Cloud sign-in failed.';
+          setError(msg);
+          throw err;
+        } finally {
+          setBusy(false);
+        }
+      },
       syncNow: async () => {
         setBusy(true);
         setError(null);

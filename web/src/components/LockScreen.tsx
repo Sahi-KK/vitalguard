@@ -1,18 +1,25 @@
 import { useId, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import type { RulesPayload, SkinType } from '../../../shared/lib/index.mjs';
+import type { RulesPayload, SkinType, SparkConfig } from '../../../shared/lib/index.mjs';
 import { Icon } from './Icon.tsx';
 
 interface LockScreenProps {
   initialized: boolean;
   busy: boolean;
   error: string | null;
+  defaultSparkConfig?: SparkConfig | null;
   onUnlock: (passphrase: string) => Promise<boolean>;
   onCreateVault: (
     passphrase: string,
     options: { skinType: SkinType; anchors: Partial<RulesPayload['anchors']> }
   ) => Promise<void>;
   onImportBackup: (rawJson: string, passphrase: string) => Promise<void>;
+  onCloudSignIn: (params: {
+    sparkConfig: SparkConfig;
+    email: string;
+    password: string;
+    passphrase: string;
+  }) => Promise<void>;
   onWipeReset: () => Promise<void>;
 }
 
@@ -33,9 +40,11 @@ export function LockScreen({
   initialized,
   busy,
   error,
+  defaultSparkConfig,
   onUnlock,
   onCreateVault,
   onImportBackup,
+  onCloudSignIn,
   onWipeReset
 }: LockScreenProps) {
   const passId = useId();
@@ -47,6 +56,11 @@ export function LockScreen({
   const skinId = useId();
   const importFileId = useId();
   const importPassId = useId();
+  const cloudApiKeyId = useId();
+  const cloudProjectId = useId();
+  const cloudEmailId = useId();
+  const cloudPasswordId = useId();
+  const cloudPassphraseId = useId();
 
   const [passphrase, setPassphrase] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
@@ -62,6 +76,12 @@ export function LockScreen({
   const [importMode, setImportMode] = useState(false);
   const [importRaw, setImportRaw] = useState('');
   const [importPass, setImportPass] = useState('');
+  const [cloudMode, setCloudMode] = useState(false);
+  const [cloudApiKey, setCloudApiKey] = useState(defaultSparkConfig?.apiKey ?? '');
+  const [cloudProject, setCloudProject] = useState(defaultSparkConfig?.projectId ?? '');
+  const [cloudEmail, setCloudEmail] = useState('');
+  const [cloudPassword, setCloudPassword] = useState('');
+  const [cloudPassphrase, setCloudPassphrase] = useState('');
   const [wipeArmed, setWipeArmed] = useState(false);
 
   const strength = measureStrength(passphrase);
@@ -109,7 +129,7 @@ export function LockScreen({
     ev.preventDefault();
     setLocalError(null);
     if (!importRaw) {
-      setLocalError('Choose an encrypted .vgb.json backup file first.');
+      setLocalError('Choose a .vgb.json backup file first.');
       return;
     }
     if (!importPass) {
@@ -117,6 +137,31 @@ export function LockScreen({
       return;
     }
     await onImportBackup(importRaw, importPass);
+  };
+
+  const handleSubmitCloudSignIn = async (ev: FormEvent) => {
+    ev.preventDefault();
+    setLocalError(null);
+    if (!cloudApiKey.trim() || !cloudProject.trim()) {
+      setLocalError('Enter your Firebase API Key and Project ID.');
+      return;
+    }
+    if (!cloudEmail.trim() || !cloudPassword || !cloudPassphrase) {
+      setLocalError('Enter your email, Firebase password, and VitalGuard passphrase.');
+      return;
+    }
+    await onCloudSignIn({
+      sparkConfig: {
+        apiKey: cloudApiKey.trim(),
+        projectId: cloudProject.trim(),
+        authDomain: defaultSparkConfig?.authDomain
+      },
+      email: cloudEmail.trim(),
+      password: cloudPassword,
+      passphrase: cloudPassphrase
+    });
+    setCloudPassword('');
+    setCloudPassphrase('');
   };
 
   const shownError = localError ?? error;
@@ -178,6 +223,87 @@ export function LockScreen({
                 className="btn btn-ghost"
                 onClick={() => {
                   setImportMode(false);
+                  setLocalError(null);
+                }}
+              >
+                Back
+              </button>
+            </div>
+          </form>
+        ) : cloudMode ? (
+          <form onSubmit={handleSubmitCloudSignIn} className="section-stack">
+            <div>
+              <h2>Sign in to synced profile</h2>
+              <p className="small muted">
+                Pull your existing encrypted profile from your free Firebase Spark project.
+              </p>
+            </div>
+            <div className="grid-2">
+              <div className="field">
+                <label htmlFor={cloudApiKeyId}>API Key</label>
+                <input
+                  id={cloudApiKeyId}
+                  className="input mono"
+                  placeholder="AIza..."
+                  value={cloudApiKey}
+                  onChange={(e) => setCloudApiKey(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={cloudProjectId}>Project ID</label>
+                <input
+                  id={cloudProjectId}
+                  className="input mono"
+                  placeholder="vitalguard-personal"
+                  value={cloudProject}
+                  onChange={(e) => setCloudProject(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor={cloudEmailId}>Email</label>
+              <input
+                id={cloudEmailId}
+                type="email"
+                className="input"
+                autoComplete="email"
+                value={cloudEmail}
+                onChange={(e) => setCloudEmail(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={cloudPasswordId}>Firebase password</label>
+              <input
+                id={cloudPasswordId}
+                type="password"
+                className="input"
+                autoComplete="current-password"
+                value={cloudPassword}
+                onChange={(e) => setCloudPassword(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={cloudPassphraseId}>VitalGuard passphrase</label>
+              <input
+                id={cloudPassphraseId}
+                type="password"
+                className="input"
+                autoComplete="current-password"
+                placeholder="Your unlock passphrase"
+                value={cloudPassphrase}
+                onChange={(e) => setCloudPassphrase(e.target.value)}
+              />
+            </div>
+            <div className="row-wrap">
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                <Icon name="sync" size={18} />
+                {busy ? 'Signing in…' : 'Sign In & Sync'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setCloudMode(false);
                   setLocalError(null);
                 }}
               >
@@ -334,9 +460,15 @@ export function LockScreen({
               {busy ? 'Setting up…' : 'Get Started'}
             </button>
 
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setImportMode(true)}>
-              Restore from existing backup (.vgb.json)
-            </button>
+            <div className="section-stack" style={{ gap: 6 }}>
+              <button type="button" className="btn btn-sm" onClick={() => setCloudMode(true)}>
+                <Icon name="sync" size={16} />
+                Sign in to synced profile (Firebase)
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setImportMode(true)}>
+                Restore from existing backup (.vgb.json)
+              </button>
+            </div>
           </form>
         )}
       </section>

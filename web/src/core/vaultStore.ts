@@ -685,6 +685,97 @@ export class VaultStore {
     return this.getStatus();
   }
 
+  /**
+   * Sign into an already-synced Firebase Spark profile on a fresh browser/device
+   * without creating a throwaway local vault first.
+   */
+  async signInExistingCloudAccount(params: {
+    sparkConfig: SparkConfig;
+    email: string;
+    password: string;
+    passphrase: string;
+  }): Promise<VaultStatusSnapshot> {
+    if (!isSyncConfigured(params.sparkConfig) || !params.sparkConfig.apiKey || !params.sparkConfig.projectId) {
+      throw new Error('Enter valid Firebase API Key and Project ID.');
+    }
+    if (!params.email.trim() || !params.password || !params.passphrase) {
+      throw new Error('Fill in email, Firebase password, and VitalGuard passphrase.');
+    }
+
+    const prevVault = this.vault;
+    const prevKey = this.key;
+    const prevSession = this.authSession;
+    const prevObtained = this.authObtainedAtMs;
+    const prevConfig = this.sparkConfig;
+
+    this.syncState = 'syncing';
+    this.lastError = null;
+
+    try {
+      const session = await signInWithPassword({
+        apiKey: params.sparkConfig.apiKey.trim(),
+        email: params.email.trim(),
+        password: params.password,
+        fetchImpl: this.fetchImpl
+      });
+      const realUid = session.uid;
+      const projectId = params.sparkConfig.projectId.trim();
+
+      const remoteProfileDoc = await getDoc({
+        projectId,
+        idToken: session.idToken,
+        docPath: `users/${realUid}/meta/profile`,
+        fetchImpl: this.fetchImpl
+      });
+      if (!remoteProfileDoc) {
+        throw new Error('No synced VitalGuard profile found for this account yet.');
+      }
+
+      const remoteProfile = remoteProfileDoc.data as ProfileEnvelope;
+      const verified = await verifyPassphrase(params.passphrase, realUid, remoteProfile);
+      if (!verified.ok) {
+        throw new Error('Wrong VitalGuard passphrase for this synced account.');
+      }
+
+      const nowMs = this.nowFn();
+      const nextVault = createEmptyLocalVault({
+        vaultUid: generateLocalUid(),
+        cloudUid: realUid,
+        profile: {
+          ...stripLocalWrapperForCloud('profile', remoteProfile as unknown as Record<string, unknown>),
+          createdAtMs: nowMs,
+          updatedAtMs: nowMs
+        },
+        createdAtMs: nowMs
+      });
+
+      this.setSparkConfig(params.sparkConfig);
+      this.authSession = session;
+      this.authObtainedAtMs = nowMs;
+      this.vault = nextVault;
+      this.key = verified.key;
+
+      await this.syncNow();
+      if (this.storage.saveTelemetry) {
+        await this.storage.saveTelemetry('device_id', this.deviceId);
+      }
+      const unlocked = await this.unlock(params.passphrase);
+      if (!unlocked.ok) {
+        throw new Error(unlocked.error);
+      }
+      return this.getStatus();
+    } catch (err) {
+      this.vault = prevVault;
+      this.key = prevKey;
+      this.authSession = prevSession;
+      this.authObtainedAtMs = prevObtained;
+      this.sparkConfig = prevConfig;
+      this.syncState = 'error';
+      this.lastError = err instanceof Error ? err.message : 'Cloud sign-in failed.';
+      throw err;
+    }
+  }
+
   private async pushPresenceHeartbeat(
     projectId: string,
     idToken: string,
