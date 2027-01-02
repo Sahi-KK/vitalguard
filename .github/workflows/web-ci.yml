@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - initial-vitalguard
   pull_request:
     branches:
       - main
+      - initial-vitalguard
   workflow_dispatch:
 
 permissions:
@@ -130,7 +132,7 @@ jobs:
     timeout-minutes: 10
     if: >-
       github.event_name != 'pull_request' &&
-      (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/initial-vitalguard' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
       pages: write

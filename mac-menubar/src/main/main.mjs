@@ -472,6 +472,7 @@ async function runWatchdogTick() {
     nowMs,
     state: snap.state,
     rules: snap.rules,
+    todayLog: snap.todayLog,
     idleState,
     quietState,
     reminderBook,
@@ -516,6 +517,7 @@ async function runIdleTick() {
       nowMs,
       state: snap.state,
       rules: snap.rules,
+      todayLog: snap.todayLog,
       idleState,
       quietState,
       reminderBook

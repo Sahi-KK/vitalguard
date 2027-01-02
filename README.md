@@ -4,6 +4,16 @@
 
 VitalGuard helps you lock in your daily rhythm, eating habits, fitness, posture, eye care, skin/hair/oral routines, sleep curfew, and stress resets across **Web PWA**, **MacBook Chrome/Brave/Arc Extension (MV3)**, **MacBook Menu-Bar App (Electron)**, and **Native Android App (Kotlin + Jetpack Compose + Material 3)** — with **zero subscriptions, zero ads, zero analytics, zero cloud requirement**, and **client-side AES-256-GCM end-to-end encryption** when you opt into cloud sync.
 
+### Live App & Quick Downloads (`initial-vitalguard` branch, ₹0 Forever)
+
+| Platform | Where to Get It | Status |
+|---|---|---|
+| **Web App / PWA** | **https://sahi-kk.github.io/vitalguard/** *(GitHub Pages, HTTPS, zero Vercel/Blob)* | Live & auto-deployed via `web-ci.yml` |
+| **MacBook Browser Extension (MV3)** | **Actions → `Web, Shared & MV3 Extension CI` → `mac-extension-unpacked`** *(Load unpacked in Chrome/Brave/Arc)* | Verified (25/25 MV3 + live Chromium E2E) |
+| **Native Android App (`.apk`)** | **Actions → `Android APK & E2EE Tests` → `vitalguard-android-debug-apk`** *(sideload directly)* | Verified on real Android 34 emulator (`android-emulator-test.yml`, 0 crashes / 0 ANRs) |
+| **MacBook Menu-Bar App (`.dmg` / `.zip`)** | **Actions → `Mac Menu-Bar Release (Unsigned ₹0)` → `vitalguard-mac-menubar-arm64`** | Unsigned ad-hoc arm64 build (`macos-latest`) |
+| **Optional Cloud Sync (₹0)** | Firebase Spark Plan (`firebase.json` + `firestore.rules`) | Wired via zero-SDK REST v1; offline encrypted by default |
+
 ---
 
 ## 1. Overview & 10-Pillar Glow-Up Blueprint
