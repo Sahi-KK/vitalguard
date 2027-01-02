@@ -1001,7 +1001,7 @@ dialog.vg-dialog::backdrop {
 
   .bottom-nav {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     position: fixed;
     left: 0;
     right: 0;
@@ -1147,4 +1147,133 @@ dialog.vg-dialog::backdrop {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* Segmented switcher for Plan view (Habits / Routines / Workouts) */
+.plan-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radius-md, 14px);
+  background: var(--bg-recessed, rgba(0, 0, 0, 0.05));
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+
+.plan-tab {
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-sm, 10px);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.plan-tab[aria-selected="true"] {
+  background: var(--bg-surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.plan-tab:focus-visible {
+  outline: 2px solid var(--sage-strong);
+  outline-offset: 1px;
+}
+
+/* Calm 3-column quick row & simple daily checklist */
+.quick-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .quick-row-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.today-checklist {
+  display: flex;
+  flex-direction: column;
+}
+
+.today-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.today-row:last-child {
+  border-bottom: 0;
+}
+
+.today-row:hover {
+  opacity: 0.85;
+}
+
+.today-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.today-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong, var(--border));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: transparent;
+}
+
+.today-check.done {
+  background: var(--sage-strong);
+  border-color: var(--sage-strong);
+  color: #fff;
+}
+
+.today-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.today-row-text strong.done-text {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.why-details {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.why-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.why-details > p {
+  margin-top: 6px;
 }

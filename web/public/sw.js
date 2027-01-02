@@ -1,5 +1,5 @@
 /* VitalGuard Offline-First App Shell Service Worker (zero external hosts, zero telemetry) */
-const CACHE_NAME = 'vitalguard-shell-v1';
+const CACHE_NAME = 'vitalguard-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',

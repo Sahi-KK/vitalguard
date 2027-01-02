@@ -29,11 +29,12 @@ import { TodayView } from './views/TodayView.tsx';
 import type { NavRoute } from './views/TodayView.tsx';
 import { WorkoutView } from './views/WorkoutView.tsx';
 
-const NAV_ITEMS: Array<{ id: NavRoute; label: string; icon: IconName }> = [
+type TopTab = 'today' | 'plan' | 'rules' | 'settings';
+type PlanTab = 'habits' | 'routines' | 'workouts';
+
+const NAV_ITEMS: Array<{ id: TopTab; label: string; icon: IconName }> = [
   { id: 'today', label: 'Today', icon: 'today' },
-  { id: 'pillars', label: 'Pillars', icon: 'pillars' },
-  { id: 'routines', label: 'Routines', icon: 'routines' },
-  { id: 'workout', label: 'Workout', icon: 'workout' },
+  { id: 'plan', label: 'Plan', icon: 'pillars' },
   { id: 'rules', label: 'Rules', icon: 'rules' },
   { id: 'settings', label: 'Settings', icon: 'settings' }
 ];
@@ -48,8 +49,28 @@ interface PauseModalState {
 
 export function App() {
   const [prefs, setPrefs] = useState<BrowserPrefs>(() => loadBrowserPrefs());
-  const [route, setRoute] = useState<NavRoute>('today');
+  const [tab, setTab] = useState<TopTab>('today');
+  const [planTab, setPlanTab] = useState<PlanTab>('habits');
   const [breathingOpen, setBreathingOpen] = useState(false);
+
+  const navigateTo = useCallback((target: NavRoute) => {
+    if (target === 'pillars') {
+      setTab('plan');
+      setPlanTab('habits');
+      return;
+    }
+    if (target === 'routines') {
+      setTab('plan');
+      setPlanTab('routines');
+      return;
+    }
+    if (target === 'workout') {
+      setTab('plan');
+      setPlanTab('workouts');
+      return;
+    }
+    setTab(target);
+  }, []);
   const [pauseModal, setPauseModal] = useState<PauseModalState>({
     open: false,
     pillar: 'eating_snacking',
@@ -215,7 +236,7 @@ export function App() {
       await vault.cloud.wipeAll(includeCloud);
       clearBrowserPrefs();
       setPrefs(loadBrowserPrefs());
-      setRoute('today');
+      setTab('today');
     },
     [vault.cloud]
   );
@@ -264,8 +285,8 @@ export function App() {
                   <button
                     type="button"
                     className="nav-btn"
-                    aria-current={route === item.id ? 'page' : undefined}
-                    onClick={() => setRoute(item.id)}
+                    aria-current={tab === item.id ? 'page' : undefined}
+                    onClick={() => setTab(item.id)}
                   >
                     <Icon name={item.icon} size={19} />
                     <span>{item.label}</span>
@@ -310,7 +331,7 @@ export function App() {
           </div>
         )}
 
-        {route === 'today' && (
+        {tab === 'today' && (
           <TodayView
             state={vault.state}
             rules={vault.rules}
@@ -321,7 +342,7 @@ export function App() {
             schedule={schedule}
             theme={prefs.theme}
             onSetTheme={(t) => handleUpdatePrefs({ theme: t })}
-            onNavigate={setRoute}
+            onNavigate={navigateTo}
             onAddWater={async (ml) => {
               await vault.actions.addWater(ml);
               notifications.pushToast({
@@ -363,81 +384,115 @@ export function App() {
           />
         )}
 
-        {route === 'pillars' && (
-          <PillarsView
-            state={vault.state}
-            rules={vault.rules}
-            dailyLog={vault.dailyLog}
-            todayIso={clock.dateIso}
-            onAddWater={vault.actions.addWater}
-            onSetMeal={vault.actions.setMeal}
-            onLogStandBreak={vault.actions.logStandBreak}
-            onLogEyeBreak={vault.actions.logEyeBreak}
-            onFlagDarkRoom={async () => {
-              const fix = await vault.actions.flagDarkRoom();
-              if (fix) {
-                notifications.pushToast({
-                  title: fix.title,
-                  body: fix.steps.join(' '),
-                  severity: 'firm'
-                });
-              }
-            }}
-            onLogFaceTouch={async () => {
-              const fix = await vault.actions.logFaceTouch('face_touch');
-              if (fix) {
-                notifications.pushToast({
-                  title: fix.title,
-                  body: fix.steps.join(' '),
-                  severity: 'firm'
-                });
-              }
-            }}
-            onLogSlip={vault.actions.logSlip}
-            onMarkRecoveryDone={vault.actions.markRecoveryDone}
-            onOpenPause={openPause}
-            onOpenBreathing={() => setBreathingOpen(true)}
-          />
+        {tab === 'plan' && (
+          <div>
+            <div className="plan-switcher" role="tablist" aria-label="Plan sections">
+              <button
+                type="button"
+                role="tab"
+                className="plan-tab"
+                aria-selected={planTab === 'habits'}
+                onClick={() => setPlanTab('habits')}
+              >
+                10 Habits
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className="plan-tab"
+                aria-selected={planTab === 'routines'}
+                onClick={() => setPlanTab('routines')}
+              >
+                Routines
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className="plan-tab"
+                aria-selected={planTab === 'workouts'}
+                onClick={() => setPlanTab('workouts')}
+              >
+                Workouts
+              </button>
+            </div>
+
+            {planTab === 'habits' && (
+              <PillarsView
+                state={vault.state}
+                rules={vault.rules}
+                dailyLog={vault.dailyLog}
+                todayIso={clock.dateIso}
+                onAddWater={vault.actions.addWater}
+                onSetMeal={vault.actions.setMeal}
+                onLogStandBreak={vault.actions.logStandBreak}
+                onLogEyeBreak={vault.actions.logEyeBreak}
+                onFlagDarkRoom={async () => {
+                  const fix = await vault.actions.flagDarkRoom();
+                  if (fix) {
+                    notifications.pushToast({
+                      title: fix.title,
+                      body: fix.steps.join(' '),
+                      severity: 'firm'
+                    });
+                  }
+                }}
+                onLogFaceTouch={async () => {
+                  const fix = await vault.actions.logFaceTouch('face_touch');
+                  if (fix) {
+                    notifications.pushToast({
+                      title: fix.title,
+                      body: fix.steps.join(' '),
+                      severity: 'firm'
+                    });
+                  }
+                }}
+                onLogSlip={vault.actions.logSlip}
+                onMarkRecoveryDone={vault.actions.markRecoveryDone}
+                onOpenPause={openPause}
+                onOpenBreathing={() => setBreathingOpen(true)}
+              />
+            )}
+
+            {planTab === 'routines' && (
+              <RoutinesView
+                state={vault.state}
+                rules={vault.rules}
+                dailyLog={vault.dailyLog}
+                todayIso={clock.dateIso}
+                onSetSkinStep={vault.actions.setSkinStep}
+                onApplyLipBalm={vault.actions.applyLipBalm}
+                onLogFaceTouch={async () => {
+                  await vault.actions.logFaceTouch('face_touch');
+                }}
+                onMarkHairWashed={vault.actions.markHairWashed}
+                onMarkPillowcaseSwapped={vault.actions.markPillowcaseSwapped}
+                onLogScalpTouch={async () => {
+                  await vault.actions.logSlip('hair_scalp', 'scalp_touch', 'Caught touching/scratching scalp');
+                }}
+                onSetOralStep={vault.actions.setOralStep}
+                onFinishWakeMission={vault.actions.finishWakeMission}
+                onBlockMorningPickup={vault.actions.blockMorningPickup}
+                onBeginWindDown={vault.actions.beginWindDown}
+                onLogSleepAnchor={vault.actions.logSleepAnchor}
+              />
+            )}
+
+            {planTab === 'workouts' && (
+              <WorkoutView
+                state={vault.state}
+                rules={vault.rules}
+                onFinishWorkout={vault.actions.finishWorkout}
+                onChangeSteps={vault.actions.changeSteps}
+              />
+            )}
+          </div>
         )}
 
-        {route === 'routines' && (
-          <RoutinesView
-            state={vault.state}
-            rules={vault.rules}
-            dailyLog={vault.dailyLog}
-            todayIso={clock.dateIso}
-            onSetSkinStep={vault.actions.setSkinStep}
-            onApplyLipBalm={vault.actions.applyLipBalm}
-            onLogFaceTouch={async () => {
-              await vault.actions.logFaceTouch('face_touch');
-            }}
-            onMarkHairWashed={vault.actions.markHairWashed}
-            onMarkPillowcaseSwapped={vault.actions.markPillowcaseSwapped}
-            onLogScalpTouch={async () => {
-              await vault.actions.logSlip('hair_scalp', 'scalp_touch', 'Caught touching/scratching scalp');
-            }}
-            onSetOralStep={vault.actions.setOralStep}
-            onFinishWakeMission={vault.actions.finishWakeMission}
-            onBlockMorningPickup={vault.actions.blockMorningPickup}
-            onBeginWindDown={vault.actions.beginWindDown}
-            onLogSleepAnchor={vault.actions.logSleepAnchor}
-          />
-        )}
-
-        {route === 'workout' && (
-          <WorkoutView
-            state={vault.state}
-            rules={vault.rules}
-            onFinishWorkout={vault.actions.finishWorkout}
-            onChangeSteps={vault.actions.changeSteps}
-          />
-        )}
-
-        {route === 'rules' && (
+        {tab === 'rules' && (
           <RulesView rules={vault.rules} onSaveRules={vault.actions.saveRules} />
         )}
 
-        {route === 'settings' && (
+        {tab === 'settings' && (
           <SettingsView
             rules={vault.rules}
             prefs={prefs}
@@ -472,8 +527,8 @@ export function App() {
             key={item.id}
             type="button"
             className="bottom-nav-btn"
-            aria-current={route === item.id ? 'page' : undefined}
-            onClick={() => setRoute(item.id)}
+            aria-current={tab === item.id ? 'page' : undefined}
+            onClick={() => setTab(item.id)}
           >
             <Icon name={item.icon} size={19} />
             <span>{item.label}</span>

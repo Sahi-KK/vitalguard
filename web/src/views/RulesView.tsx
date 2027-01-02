@@ -380,35 +380,42 @@ export function RulesView({ rules, onSaveRules }: RulesViewProps) {
           ))
         )}
         <p className="micro muted">
-          Deletions use soft-delete tombstones so multi-device sync removes deleted rules cleanly without resurrecting stale copies.
+          Deleted rules are removed cleanly across your synced devices.
         </p>
       </section>
 
-      <section className="surface section-stack">
-        <h2>Live URL Guard Tester</h2>
-        <div className="field">
-          <label htmlFor={testUrlId}>Test any URL against built-in + custom rules (local only)</label>
-          <input
-            id={testUrlId}
-            type="url"
-            className="input"
-            placeholder="https://www.swiggy.com/ or https://www.instagram.com/reels/"
-            value={testUrl}
-            onChange={(e) => setTestUrl(e.target.value)}
-          />
-        </div>
-        {testResult && (
-          <div className="recessed small">
-            <strong>{testResult.matched ? `Matched: ${testResult.category}` : 'No built-in block'}</strong>
-            <p className="muted" style={{ marginTop: 4 }}>{testResult.reason}</p>
-            {matchedCustom.length > 0 && (
-              <p style={{ marginTop: 4 }}>
-                Custom matches: {matchedCustom.map((c) => c.title).join(', ')}
-              </p>
-            )}
+      <details className="surface disclosure">
+        <summary className="disclosure-summary">
+          <div className="disclosure-title">
+            <h2>Test a Website (Optional)</h2>
+            <span className="small muted">Check whether a URL triggers a built-in or custom reminder.</span>
           </div>
-        )}
-      </section>
+        </summary>
+        <div className="disclosure-body section-stack">
+          <div className="field">
+            <label htmlFor={testUrlId}>Website URL</label>
+            <input
+              id={testUrlId}
+              type="url"
+              className="input"
+              placeholder="https://www.swiggy.com/ or https://www.instagram.com/reels/"
+              value={testUrl}
+              onChange={(e) => setTestUrl(e.target.value)}
+            />
+          </div>
+          {testResult && (
+            <div className="recessed small">
+              <strong>{testResult.matched ? `Matched: ${testResult.category}` : 'No reminder triggered'}</strong>
+              <p className="muted" style={{ marginTop: 4 }}>{testResult.reason}</p>
+              {matchedCustom.length > 0 && (
+                <p style={{ marginTop: 4 }}>
+                  Custom matches: {matchedCustom.map((c) => c.title).join(', ')}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

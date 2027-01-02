@@ -134,7 +134,7 @@ export function LockScreen({
           />
           <div>
             <h1>VitalGuard</h1>
-            <p className="small muted">Private E2EE habit &amp; glow-up vault · ₹0 offline-first</p>
+            <p className="small muted">Your private daily habit &amp; fitness coach · Free</p>
           </div>
         </div>
 
@@ -146,9 +146,9 @@ export function LockScreen({
 
         {importMode ? (
           <form onSubmit={handleSubmitImport} className="section-stack">
-            <h2>Restore encrypted backup</h2>
+            <h2>Restore backup</h2>
             <div className="field">
-              <label htmlFor={importFileId}>Encrypted backup file (.vgb.json)</label>
+              <label htmlFor={importFileId}>Backup file (.vgb.json)</label>
               <input
                 id={importFileId}
                 type="file"
@@ -171,7 +171,7 @@ export function LockScreen({
             <div className="row-wrap">
               <button type="submit" className="btn btn-primary" disabled={busy}>
                 <Icon name="upload" size={18} />
-                {busy ? 'Decrypting…' : 'Restore Vault'}
+                {busy ? 'Opening…' : 'Restore Backup'}
               </button>
               <button
                 type="button"
@@ -188,11 +188,10 @@ export function LockScreen({
         ) : initialized ? (
           <form onSubmit={handleSubmitUnlock} className="section-stack">
             <p className="small muted">
-              Your habits, rules, and daily logs stay encrypted with AES-256-GCM inside IndexedDB.
-              The key lives strictly in RAM while unlocked.
+              Enter your passphrase to continue. Your data stays locked privately on this device.
             </p>
             <div className="field">
-              <label htmlFor={passId}>Vault passphrase</label>
+              <label htmlFor={passId}>Passphrase</label>
               <input
                 id={passId}
                 type={showPass ? 'text' : 'password'}
@@ -213,7 +212,7 @@ export function LockScreen({
             </label>
             <button type="submit" className="btn btn-primary" disabled={busy}>
               <Icon name="lock" size={18} />
-              {busy ? 'Deriving key (PBKDF2)…' : 'Unlock Vault'}
+              {busy ? 'Unlocking…' : 'Unlock App'}
             </button>
             <div className="row-between">
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setImportMode(true)}>
@@ -242,46 +241,11 @@ export function LockScreen({
         ) : (
           <form onSubmit={handleSubmitCreate} className="section-stack">
             <p className="small muted">
-              Create your local encrypted vault. Works 100% offline with zero account required —
-              you can link optional ₹0 Firebase Spark sync later in Settings.
+              Set a passphrase to keep your habits private on this device. No account needed.
             </p>
 
-            <div className="recessed section-stack" style={{ gap: 10 }}>
-              <strong className="small">Confirm your IST anchor schedule</strong>
-              <div className="grid-2">
-                <div className="field">
-                  <label htmlFor={wakeId}>Wake (IST)</label>
-                  <input id={wakeId} type="time" className="input" value={wake} onChange={(e) => setWake(e.target.value)} />
-                </div>
-                <div className="field">
-                  <label htmlFor={sleepId}>Sleep (IST)</label>
-                  <input id={sleepId} type="time" className="input" value={sleep} onChange={(e) => setSleep(e.target.value)} />
-                </div>
-                <div className="field">
-                  <label htmlFor={eatStartId}>Eating opens</label>
-                  <input id={eatStartId} type="time" className="input" value={eatStart} onChange={(e) => setEatStart(e.target.value)} />
-                </div>
-                <div className="field">
-                  <label htmlFor={eatEndId}>Eating locks</label>
-                  <input id={eatEndId} type="time" className="input" value={eatEnd} onChange={(e) => setEatEnd(e.target.value)} />
-                </div>
-              </div>
-              <div className="field">
-                <label htmlFor={skinId}>Skin routine profile</label>
-                <select
-                  id={skinId}
-                  className="select"
-                  value={skinType}
-                  onChange={(e) => setSkinType(e.target.value as SkinType)}
-                >
-                  <option value="oily_acne_prone">Oily / Acne-Prone</option>
-                  <option value="combo_normal">Combination / Normal</option>
-                </select>
-              </div>
-            </div>
-
             <div className="field">
-              <label htmlFor={passId}>Create passphrase (210,000 PBKDF2-SHA256 iterations)</label>
+              <label htmlFor={passId}>Create a passphrase</label>
               <input
                 id={passId}
                 type={showPass ? 'text' : 'password'}
@@ -314,8 +278,44 @@ export function LockScreen({
 
             <label className="check-row" style={{ border: 0, padding: '2px 0' }}>
               <input type="checkbox" checked={showPass} onChange={(e) => setShowPass(e.target.checked)} />
-              <span className="small">Show passphrases</span>
+              <span className="small">Show passphrase</span>
             </label>
+
+            <details className="sub-disclosure">
+              <summary>Customize daily times (default: 8 AM wake, 12 AM sleep)</summary>
+              <div className="section-stack" style={{ gap: 10 }}>
+                <div className="grid-2">
+                  <div className="field">
+                    <label htmlFor={wakeId}>Wake up (IST)</label>
+                    <input id={wakeId} type="time" className="input" value={wake} onChange={(e) => setWake(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={sleepId}>Bedtime (IST)</label>
+                    <input id={sleepId} type="time" className="input" value={sleep} onChange={(e) => setSleep(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={eatStartId}>First meal</label>
+                    <input id={eatStartId} type="time" className="input" value={eatStart} onChange={(e) => setEatStart(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={eatEndId}>Stop eating</label>
+                    <input id={eatEndId} type="time" className="input" value={eatEnd} onChange={(e) => setEatEnd(e.target.value)} />
+                  </div>
+                </div>
+                <div className="field">
+                  <label htmlFor={skinId}>Skin type</label>
+                  <select
+                    id={skinId}
+                    className="select"
+                    value={skinType}
+                    onChange={(e) => setSkinType(e.target.value as SkinType)}
+                  >
+                    <option value="oily_acne_prone">Oily / Acne-Prone</option>
+                    <option value="combo_normal">Combination / Normal</option>
+                  </select>
+                </div>
+              </div>
+            </details>
 
             <label className="disclaimer-note" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
               <input
@@ -325,14 +325,13 @@ export function LockScreen({
                 style={{ width: 20, height: 20, marginTop: 2, accentColor: 'var(--sage)' }}
               />
               <span>
-                <strong>Honest E2EE notice:</strong> VitalGuard has no server-side password reset or key escrow.
-                If I forget my passphrase, my encrypted data cannot be recovered and must be reset.
+                <strong>Good to know:</strong> There is no password reset server. Save your passphrase — if you forget it, you will have to start over.
               </span>
             </label>
 
             <button type="submit" className="btn btn-primary" disabled={busy}>
               <Icon name="shield" size={18} />
-              {busy ? 'Encrypting vault…' : 'Create Encrypted Vault'}
+              {busy ? 'Setting up…' : 'Get Started'}
             </button>
 
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setImportMode(true)}>
