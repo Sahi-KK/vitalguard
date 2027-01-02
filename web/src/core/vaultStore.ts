@@ -741,11 +741,7 @@ export class VaultStore {
       const nextVault = createEmptyLocalVault({
         vaultUid: generateLocalUid(),
         cloudUid: realUid,
-        profile: {
-          ...stripLocalWrapperForCloud('profile', remoteProfile as unknown as Record<string, unknown>),
-          createdAtMs: nowMs,
-          updatedAtMs: nowMs
-        },
+        profile: stripLocalWrapperForCloud('profile', remoteProfile as unknown as Record<string, unknown>),
         createdAtMs: nowMs
       });
 
