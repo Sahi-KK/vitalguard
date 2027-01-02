@@ -82,8 +82,10 @@ export function LockScreen({
   const [cloudEmail, setCloudEmail] = useState('');
   const [cloudPassword, setCloudPassword] = useState('');
   const [cloudPassphrase, setCloudPassphrase] = useState('');
+  const [useSeparatePass, setUseSeparatePass] = useState(false);
   const [wipeArmed, setWipeArmed] = useState(false);
 
+  const hasSavedServer = Boolean(defaultSparkConfig?.apiKey && defaultSparkConfig?.projectId);
   const strength = measureStrength(passphrase);
 
   const handleSubmitCreate = async (ev: FormEvent) => {
@@ -143,11 +145,12 @@ export function LockScreen({
     ev.preventDefault();
     setLocalError(null);
     if (!cloudApiKey.trim() || !cloudProject.trim()) {
-      setLocalError('Enter your Firebase API Key and Project ID.');
+      setLocalError('Enter your Firebase API Key and Project ID (one-time setup).');
       return;
     }
-    if (!cloudEmail.trim() || !cloudPassword || !cloudPassphrase) {
-      setLocalError('Enter your email, Firebase password, and VitalGuard passphrase.');
+    const effectivePassphrase = useSeparatePass ? cloudPassphrase : cloudPassword;
+    if (!cloudEmail.trim() || !cloudPassword || !effectivePassphrase) {
+      setLocalError('Enter your email and password.');
       return;
     }
     await onCloudSignIn({
@@ -158,7 +161,7 @@ export function LockScreen({
       },
       email: cloudEmail.trim(),
       password: cloudPassword,
-      passphrase: cloudPassphrase
+      passphrase: effectivePassphrase
     });
     setCloudPassword('');
     setCloudPassphrase('');
@@ -233,32 +236,12 @@ export function LockScreen({
         ) : cloudMode ? (
           <form onSubmit={handleSubmitCloudSignIn} className="section-stack">
             <div>
-              <h2>Sign in to synced profile</h2>
+              <h2>Sign in</h2>
               <p className="small muted">
-                Pull your existing encrypted profile from your free Firebase Spark project.
+                {hasSavedServer
+                  ? 'Sign in with your email and password to load your profile.'
+                  : 'Enter your email and password below (plus your Firebase project once).'}
               </p>
-            </div>
-            <div className="grid-2">
-              <div className="field">
-                <label htmlFor={cloudApiKeyId}>API Key</label>
-                <input
-                  id={cloudApiKeyId}
-                  className="input mono"
-                  placeholder="AIza..."
-                  value={cloudApiKey}
-                  onChange={(e) => setCloudApiKey(e.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor={cloudProjectId}>Project ID</label>
-                <input
-                  id={cloudProjectId}
-                  className="input mono"
-                  placeholder="vitalguard-personal"
-                  value={cloudProject}
-                  onChange={(e) => setCloudProject(e.target.value)}
-                />
-              </div>
             </div>
             <div className="field">
               <label htmlFor={cloudEmailId}>Email</label>
@@ -272,7 +255,7 @@ export function LockScreen({
               />
             </div>
             <div className="field">
-              <label htmlFor={cloudPasswordId}>Firebase password</label>
+              <label htmlFor={cloudPasswordId}>Password</label>
               <input
                 id={cloudPasswordId}
                 type="password"
@@ -282,22 +265,60 @@ export function LockScreen({
                 onChange={(e) => setCloudPassword(e.target.value)}
               />
             </div>
-            <div className="field">
-              <label htmlFor={cloudPassphraseId}>VitalGuard passphrase</label>
+            <label className="check-row" style={{ border: 0, padding: '2px 0' }}>
               <input
-                id={cloudPassphraseId}
-                type="password"
-                className="input"
-                autoComplete="current-password"
-                placeholder="Your unlock passphrase"
-                value={cloudPassphrase}
-                onChange={(e) => setCloudPassphrase(e.target.value)}
+                type="checkbox"
+                checked={useSeparatePass}
+                onChange={(e) => setUseSeparatePass(e.target.checked)}
               />
-            </div>
+              <span className="small">Use a different passphrase for encryption</span>
+            </label>
+            {useSeparatePass && (
+              <div className="field">
+                <label htmlFor={cloudPassphraseId}>Encryption passphrase</label>
+                <input
+                  id={cloudPassphraseId}
+                  type="password"
+                  className="input"
+                  autoComplete="current-password"
+                  value={cloudPassphrase}
+                  onChange={(e) => setCloudPassphrase(e.target.value)}
+                />
+              </div>
+            )}
+            <details className="sub-disclosure" open={!hasSavedServer}>
+              <summary>
+                {hasSavedServer
+                  ? 'Server connection (saved)'
+                  : 'One-time server setup (Firebase API Key & Project ID)'}
+              </summary>
+              <div className="grid-2">
+                <div className="field">
+                  <label htmlFor={cloudApiKeyId}>API Key</label>
+                  <input
+                    id={cloudApiKeyId}
+                    className="input mono"
+                    placeholder="AIza..."
+                    value={cloudApiKey}
+                    onChange={(e) => setCloudApiKey(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={cloudProjectId}>Project ID</label>
+                  <input
+                    id={cloudProjectId}
+                    className="input mono"
+                    placeholder="vitalguard-personal"
+                    value={cloudProject}
+                    onChange={(e) => setCloudProject(e.target.value)}
+                  />
+                </div>
+              </div>
+            </details>
             <div className="row-wrap">
               <button type="submit" className="btn btn-primary" disabled={busy}>
                 <Icon name="sync" size={18} />
-                {busy ? 'Signing in…' : 'Sign In & Sync'}
+                {busy ? 'Signing in…' : 'Sign In'}
               </button>
               <button
                 type="button"

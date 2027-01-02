@@ -157,7 +157,7 @@ export function SettingsView({
       sparkConfig: cfg,
       email,
       password,
-      passphrase: linkPassphrase,
+      passphrase: linkPassphrase || password,
       mode
     });
     setPassword('');
@@ -387,16 +387,16 @@ export function SettingsView({
               <input id={authEmailId} type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor={authPassId}>Firebase Password</label>
+              <label htmlFor={authPassId}>Password</label>
               <input id={authPassId} type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <div className="field">
-              <label htmlFor={vaultPassLinkId}>VitalGuard Passphrase</label>
+              <label htmlFor={vaultPassLinkId}>Separate passphrase (optional)</label>
               <input
                 id={vaultPassLinkId}
                 type="password"
                 className="input"
-                placeholder="Your unlock passphrase"
+                placeholder="Leave blank to match Password"
                 value={linkPassphrase}
                 onChange={(e) => setLinkPassphrase(e.target.value)}
               />
