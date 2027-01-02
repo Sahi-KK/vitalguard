@@ -1059,3 +1059,92 @@ dialog.vg-dialog::backdrop {
     transform: none !important;
   }
 }
+
+/* Collapsible sections for progressive disclosure (Settings & advanced tools) */
+.disclosure {
+  padding: 0;
+  overflow: hidden;
+}
+
+.disclosure-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure-summary::after {
+  content: '+';
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--bg-recessed, rgba(0, 0, 0, 0.05));
+  color: var(--ink-muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.disclosure[open] > .disclosure-summary::after {
+  content: '−';
+}
+
+.disclosure-summary:focus-visible {
+  outline: 2px solid var(--sage-strong);
+  outline-offset: -2px;
+  border-radius: var(--radius-md, 14px);
+}
+
+.disclosure-body {
+  padding: 0 20px 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.disclosure-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.disclosure-title h2 {
+  font-size: 1.02rem;
+  margin: 0;
+}
+
+.sub-disclosure {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 10px);
+  padding: 10px 12px;
+  background: transparent;
+}
+
+.sub-disclosure > summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.sub-disclosure[open] > summary {
+  margin-bottom: 10px;
+}
+
+.setup-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

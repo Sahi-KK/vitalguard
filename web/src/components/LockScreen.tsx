@@ -148,7 +148,7 @@ export function LockScreen({
           <form onSubmit={handleSubmitImport} className="section-stack">
             <h2>Restore encrypted backup</h2>
             <div className="field">
-              <label htmlFor={importFileId}>Encrypted `.vgb.json` file</label>
+              <label htmlFor={importFileId}>Encrypted backup file (.vgb.json)</label>
               <input
                 id={importFileId}
                 type="file"
@@ -336,7 +336,7 @@ export function LockScreen({
             </button>
 
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setImportMode(true)}>
-              Restore from existing `.vgb.json` backup
+              Restore from existing backup (.vgb.json)
             </button>
           </form>
         )}

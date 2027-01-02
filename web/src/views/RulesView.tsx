@@ -153,7 +153,7 @@ export function RulesView({ rules, onSaveRules }: RulesViewProps) {
       <header className="view-header">
         <div>
           <h1>Custom Rules</h1>
-          <p className="small muted">Synced end-to-end encrypted via `rules_v1` to Web, Extension, Mac, and Android.</p>
+          <p className="small muted">Add sites or habits to nudge you on Web, Chrome, Mac, and Android.</p>
         </div>
         <span className="status-chip sage tabular">{activeRules.length} active rule(s)</span>
       </header>

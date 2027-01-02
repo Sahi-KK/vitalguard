@@ -124,7 +124,7 @@ export function SettingsView({
       updatedAtMs: Date.now()
     };
     await onSaveRules(next);
-    setFeedback('Anchor schedule & targets saved into encrypted rules_v1.');
+    setFeedback('Schedule and daily targets saved.');
   };
 
   const handleParseSparkJson = () => {
@@ -140,9 +140,9 @@ export function SettingsView({
           authDomain: parsed.authDomain ?? (authDomain || undefined)
         }
       });
-      setFeedback('Firebase Spark config loaded.');
+      setFeedback('Firebase config loaded into the fields below.');
     } catch {
-      setFeedback('Could not parse Firebase JSON — paste valid JSON with apiKey & projectId.');
+      setFeedback('Could not read that JSON — just paste API Key and Project ID directly below.');
     }
   };
 
@@ -162,7 +162,7 @@ export function SettingsView({
     });
     setPassword('');
     setLinkPassphrase('');
-    setFeedback('Firebase Spark account linked & vault re-encrypted under your Firebase UID.');
+    setFeedback('Connected! Your private encrypted data is now synced.');
   };
 
   const handleExport = () => {
@@ -187,8 +187,8 @@ export function SettingsView({
     <div className="section-stack">
       <header className="view-header">
         <div>
-          <h1>Settings &amp; Security</h1>
-          <p className="small muted">IST anchors, privacy notifications, optional ₹0 Spark sync, rotation &amp; backup.</p>
+          <h1>Settings</h1>
+          <p className="small muted">Set your daily times, reminders, and privacy. Everything works privately on this device.</p>
         </div>
         <span className={`status-chip ${badge.cls}`}>{badge.label}</span>
       </header>
@@ -199,12 +199,15 @@ export function SettingsView({
         </div>
       )}
 
-      {/* Anchor Schedule & Personal Profile */}
+      {/* Daily Schedule & Targets */}
       <section className="surface section-stack">
-        <h2>Daily IST Anchors &amp; Targets</h2>
+        <div>
+          <h2>My Daily Schedule</h2>
+          <p className="small muted">VitalGuard times your meals, water, eye breaks, skincare, and bedtime around these hours (IST).</p>
+        </div>
         <div className="grid-3">
           <div className="field">
-            <label htmlFor={wakeId}>Wake</label>
+            <label htmlFor={wakeId}>Wake up</label>
             <input
               id={wakeId}
               type="time"
@@ -214,7 +217,7 @@ export function SettingsView({
             />
           </div>
           <div className="field">
-            <label htmlFor={eatStartId}>Eat Start</label>
+            <label htmlFor={eatStartId}>First meal</label>
             <input
               id={eatStartId}
               type="time"
@@ -224,7 +227,7 @@ export function SettingsView({
             />
           </div>
           <div className="field">
-            <label htmlFor={eatEndId}>Eat Lock</label>
+            <label htmlFor={eatEndId}>Stop eating</label>
             <input
               id={eatEndId}
               type="time"
@@ -234,7 +237,7 @@ export function SettingsView({
             />
           </div>
           <div className="field">
-            <label htmlFor={windDownId}>Wind-Down</label>
+            <label htmlFor={windDownId}>Wind-down</label>
             <input
               id={windDownId}
               type="time"
@@ -244,7 +247,7 @@ export function SettingsView({
             />
           </div>
           <div className="field">
-            <label htmlFor={sleepId}>Sleep</label>
+            <label htmlFor={sleepId}>Bedtime</label>
             <input
               id={sleepId}
               type="time"
@@ -254,37 +257,40 @@ export function SettingsView({
             />
           </div>
           <div className="field">
-            <label htmlFor={skinId}>Skin Type</label>
+            <label htmlFor={skinId}>Skin type</label>
             <select id={skinId} className="select" value={skinType} onChange={(e) => setSkinType(e.target.value as SkinType)}>
               <option value="oily_acne_prone">Oily / Acne-Prone</option>
               <option value="combo_normal">Combination / Normal</option>
             </select>
           </div>
           <div className="field">
-            <label htmlFor={waterId}>Base Water Target (ml)</label>
+            <label htmlFor={waterId}>Daily water goal (ml)</label>
             <input id={waterId} type="number" className="input" value={waterTarget} onChange={(e) => setWaterTarget(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor={stepsId}>Daily Steps Target</label>
+            <label htmlFor={stepsId}>Daily steps goal</label>
             <input id={stepsId} type="number" className="input" value={stepsTarget} onChange={(e) => setStepsTarget(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor={hairId}>Hair Wash (days)</label>
+            <label htmlFor={hairId}>Hair wash (every N days)</label>
             <input id={hairId} type="number" min={1} max={14} className="input" value={hairDays} onChange={(e) => setHairDays(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor={pillowId}>Pillowcase (days)</label>
+            <label htmlFor={pillowId}>Pillowcase (every N days)</label>
             <input id={pillowId} type="number" min={1} max={30} className="input" value={pillowDays} onChange={(e) => setPillowDays(e.target.value)} />
           </div>
         </div>
         <button type="button" className="btn btn-primary" onClick={handleSaveAnchors}>
-          Save Anchors &amp; Targets
+          Save Schedule
         </button>
       </section>
 
-      {/* Appearance, Lock & Notifications */}
+      {/* Reminders & Display */}
       <section className="surface section-stack">
-        <h2>Display, Auto-Lock &amp; Privacy Notifications</h2>
+        <div>
+          <h2>Reminders &amp; Look</h2>
+          <p className="small muted">Choose light or dark mode, notification privacy, and auto-lock.</p>
+        </div>
         <div className="grid-3">
           <div className="field">
             <label htmlFor={themeId}>Theme</label>
@@ -307,12 +313,12 @@ export function SettingsView({
               value={prefs.lockScreenPrivacy}
               onChange={(e) => onUpdatePrefs({ lockScreenPrivacy: e.target.value as LockScreenPrivacyMode })}
             >
-              <option value="generic">Generic (hide details)</option>
-              <option value="detailed">Detailed coach copy</option>
+              <option value="generic">Hide details on lock screen</option>
+              <option value="detailed">Show full coaching message</option>
             </select>
           </div>
           <div className="field">
-            <label htmlFor={autoLockId}>Idle auto-lock (minutes)</label>
+            <label htmlFor={autoLockId}>Auto-lock when idle</label>
             <select
               id={autoLockId}
               className="select"
@@ -338,7 +344,7 @@ export function SettingsView({
               setFeedback(`Notification permission: ${res}`);
             }}
           >
-            Enable Browser Notifications ({permission})
+            Turn On Browser Notifications ({permission})
           </button>
           <button type="button" className="btn btn-sm" onClick={onTestNotification}>
             Send Test Notification
@@ -347,210 +353,243 @@ export function SettingsView({
         <p className="disclaimer-note">{backgroundNote}</p>
       </section>
 
-      {/* Plug-and-play Firebase Spark E2EE Sync */}
-      <section className="surface section-stack">
-        <div className="row-between">
-          <h2>Optional Firebase Spark E2EE Sync (₹0)</h2>
+      {/* Optional Sync — collapsed by default so beginners aren't overwhelmed */}
+      <details className="surface disclosure" open={Boolean(status.cloudUid)}>
+        <summary className="disclosure-summary">
+          <div className="disclosure-title">
+            <h2>Sync Phone &amp; Mac (Optional · ₹0)</h2>
+            <span className="small muted">Skip this if you only use one device. Everything already saves privately here.</span>
+          </div>
           <span className={`status-chip ${badge.cls}`}>{badge.label}</span>
-        </div>
-        <p className="small muted">
-          Cloud storage holds strictly AES-256-GCM ciphertext (`meta/profile`, `vault/*`, minimal `presence/*`).
-          Raw telemetry never leaves this device.
-        </p>
+        </summary>
+        <div className="disclosure-body section-stack">
+          <ol className="setup-steps small muted">
+            <li>Create a free project on Firebase Console (stay on Spark plan, no card).</li>
+            <li>Turn on Authentication (Email/Password) and create a Firestore database.</li>
+            <li>Paste the repo&apos;s firestore.rules in Firestore → Rules → Publish.</li>
+            <li>Copy your Web App&apos;s API Key and Project ID below.</li>
+          </ol>
 
-        <div className="field">
-          <label htmlFor={sparkJsonId}>Paste Firebase Web Config JSON (optional shortcut)</label>
-          <textarea
-            id={sparkJsonId}
-            className="textarea mono"
-            placeholder='{"apiKey":"...","projectId":"...","authDomain":"..."}'
-            value={sparkJsonPaste}
-            onChange={(e) => setSparkJsonPaste(e.target.value)}
-          />
-          <div>
-            <button type="button" className="btn btn-sm" onClick={handleParseSparkJson}>
-              Load Config JSON
+          <div className="grid-2">
+            <div className="field">
+              <label htmlFor={apiKeyId}>API Key</label>
+              <input id={apiKeyId} className="input mono" placeholder="AIza..." value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor={projectIdInput}>Project ID</label>
+              <input id={projectIdInput} className="input mono" placeholder="vitalguard-personal" value={projectId} onChange={(e) => setProjectId(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="grid-3">
+            <div className="field">
+              <label htmlFor={authEmailId}>Email</label>
+              <input id={authEmailId} type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor={authPassId}>Firebase Password</label>
+              <input id={authPassId} type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor={vaultPassLinkId}>VitalGuard Passphrase</label>
+              <input
+                id={vaultPassLinkId}
+                type="password"
+                className="input"
+                placeholder="Your unlock passphrase"
+                value={linkPassphrase}
+                onChange={(e) => setLinkPassphrase(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="row-wrap">
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => handleCloudLink('sign_up')}>
+              First Device: Create &amp; Sync
+            </button>
+            <button type="button" className="btn btn-sm" disabled={busy} onClick={() => handleCloudLink('sign_in')}>
+              Another Device: Sign In
+            </button>
+            {status.cloudUid && (
+              <>
+                <button type="button" className="btn btn-teal btn-sm" disabled={busy} onClick={() => onSyncNow()}>
+                  <Icon name="sync" size={16} />
+                  Sync Now
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={onSignOutCloud}>
+                  Sign Out
+                </button>
+              </>
+            )}
+          </div>
+          {status.lastError && <p className="micro" style={{ color: 'var(--clay)' }}>Last error: {status.lastError}</p>}
+
+          <details className="sub-disclosure">
+            <summary>Advanced: paste JSON config or view sync details</summary>
+            <div className="section-stack">
+              <div className="field">
+                <label htmlFor={sparkJsonId}>Firebase Web Config (strict JSON)</label>
+                <textarea
+                  id={sparkJsonId}
+                  className="textarea mono"
+                  placeholder='{"apiKey":"...","projectId":"..."}'
+                  value={sparkJsonPaste}
+                  onChange={(e) => setSparkJsonPaste(e.target.value)}
+                />
+                <div>
+                  <button type="button" className="btn btn-sm" onClick={handleParseSparkJson}>
+                    Load Config JSON
+                  </button>
+                </div>
+              </div>
+              <p className="micro muted mono">
+                Device: {status.deviceId} · Pending uploads: {status.dirtyDocKeys.length} · ID: {status.vaultUid ? `${status.vaultUid.slice(0, 12)}…` : 'none'}
+              </p>
+            </div>
+          </details>
+        </div>
+      </details>
+
+      {/* Encrypted Backup — collapsed by default */}
+      <details className="surface disclosure">
+        <summary className="disclosure-summary">
+          <div className="disclosure-title">
+            <h2>Backup &amp; Restore</h2>
+            <span className="small muted">Download a locked backup file to move or save your data offline.</span>
+          </div>
+        </summary>
+        <div className="disclosure-body section-stack">
+          <div className="row-wrap">
+            <button type="button" className="btn btn-primary btn-sm" onClick={handleExport}>
+              <Icon name="download" size={16} />
+              Download Backup (.vgb.json)
             </button>
           </div>
-        </div>
-
-        <div className="grid-2">
-          <div className="field">
-            <label htmlFor={apiKeyId}>API Key</label>
-            <input id={apiKeyId} className="input mono" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+          <div className="grid-2">
+            <div className="field">
+              <label htmlFor={importFileId}>Choose backup file (.vgb.json)</label>
+              <input id={importFileId} type="file" accept=".json,.vgb.json,application/json" className="input" onChange={handleImportFile} />
+            </div>
+            <div className="field">
+              <label htmlFor={importPassId}>Backup passphrase</label>
+              <input id={importPassId} type="password" className="input" value={importPass} onChange={(e) => setImportPass(e.target.value)} />
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor={projectIdInput}>Project ID</label>
-            <input id={projectIdInput} className="input mono" value={projectId} onChange={(e) => setProjectId(e.target.value)} />
-          </div>
-        </div>
-
-        <div className="grid-3">
-          <div className="field">
-            <label htmlFor={authEmailId}>Email</label>
-            <input id={authEmailId} type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor={authPassId}>Account Password</label>
-            <input id={authPassId} type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor={vaultPassLinkId}>Vault Passphrase (for re-encryption)</label>
-            <input
-              id={vaultPassLinkId}
-              type="password"
-              className="input"
-              value={linkPassphrase}
-              onChange={(e) => setLinkPassphrase(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="row-wrap">
-          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => handleCloudLink('sign_up')}>
-            Create Spark Account &amp; Link
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={busy || !importRaw || !importPass}
+            onClick={async () => {
+              await onImportBackup(importRaw, importPass);
+              setImportRaw('');
+              setImportPass('');
+              setFeedback('Encrypted backup verified and restored.');
+            }}
+          >
+            <Icon name="upload" size={16} />
+            Restore Backup
           </button>
-          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => handleCloudLink('sign_in')}>
-            Sign In &amp; Link
+        </div>
+      </details>
+
+      {/* Passphrase Change — collapsed by default */}
+      <details className="surface disclosure">
+        <summary className="disclosure-summary">
+          <div className="disclosure-title">
+            <h2>Change Unlock Passphrase</h2>
+            <span className="small muted">Update the password that locks your private data.</span>
+          </div>
+        </summary>
+        <div className="disclosure-body section-stack">
+          <div className="grid-2">
+            <div className="field">
+              <label htmlFor={rotOldId}>Current passphrase</label>
+              <input id={rotOldId} type="password" className="input" value={rotOld} onChange={(e) => setRotOld(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor={rotNewId}>New passphrase (8+ characters)</label>
+              <input id={rotNewId} type="password" className="input" value={rotNew} onChange={(e) => setRotNew(e.target.value)} />
+            </div>
+          </div>
+          <details className="sub-disclosure">
+            <summary>Advanced encryption strength</summary>
+            <div className="field">
+              <label htmlFor={rotIterId}>Key derivation rounds</label>
+              <select id={rotIterId} className="select" value={rotIter} onChange={(e) => setRotIter(e.target.value)}>
+                <option value="210000">Standard (210,000)</option>
+                <option value="310000">Stronger (310,000)</option>
+                <option value="450000">Maximum (450,000)</option>
+              </select>
+            </div>
+          </details>
+          <button
+            type="button"
+            className="btn"
+            disabled={busy || !rotOld || rotNew.length < 8}
+            onClick={async () => {
+              await onRotatePassphrase(rotOld, rotNew, Number.parseInt(rotIter, 10));
+              setRotOld('');
+              setRotNew('');
+              setFeedback('Passphrase updated and your data was re-locked safely.');
+            }}
+          >
+            <Icon name="key" size={18} />
+            Update Passphrase
           </button>
-          {status.cloudUid && (
-            <>
-              <button type="button" className="btn btn-teal btn-sm" disabled={busy} onClick={() => onSyncNow()}>
-                <Icon name="sync" size={16} />
-                Sync Now
-              </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onSignOutCloud}>
-                Sign Out Cloud
-              </button>
-            </>
+        </div>
+      </details>
+
+      {/* Erase All Data — collapsed by default */}
+      <details className="surface disclosure">
+        <summary className="disclosure-summary">
+          <div className="disclosure-title">
+            <h2>Erase All Data</h2>
+            <span className="small muted">Permanently delete your VitalGuard data from this device.</span>
+          </div>
+        </summary>
+        <div className="disclosure-body section-stack">
+          {status.cloudSignedIn && (
+            <label className="check-row" style={{ border: 0, padding: '4px 0' }}>
+              <input
+                type="checkbox"
+                checked={includeCloudWipe}
+                onChange={(e) => setIncludeCloudWipe(e.target.checked)}
+              />
+              <span className="small">Also delete my synced cloud backup</span>
+            </label>
           )}
-        </div>
-        {status.lastError && <p className="micro" style={{ color: 'var(--clay)' }}>Last error: {status.lastError}</p>}
-        <p className="micro muted mono">
-          Device ID: {status.deviceId} · Dirty docs: {status.dirtyDocKeys.length} · Local UID: {status.vaultUid ? `${status.vaultUid.slice(0, 12)}…` : 'none'}
-        </p>
-      </section>
-
-      {/* Passphrase Rotation */}
-      <section className="surface section-stack">
-        <h2>Rotate Vault Passphrase</h2>
-        <div className="grid-3">
-          <div className="field">
-            <label htmlFor={rotOldId}>Current passphrase</label>
-            <input id={rotOldId} type="password" className="input" value={rotOld} onChange={(e) => setRotOld(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor={rotNewId}>New passphrase</label>
-            <input id={rotNewId} type="password" className="input" value={rotNew} onChange={(e) => setRotNew(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor={rotIterId}>PBKDF2 iterations</label>
-            <select id={rotIterId} className="select" value={rotIter} onChange={(e) => setRotIter(e.target.value)}>
-              <option value="210000">210,000 (default)</option>
-              <option value="310000">310,000</option>
-              <option value="450000">450,000</option>
-            </select>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="btn"
-          disabled={busy || !rotOld || rotNew.length < 8}
-          onClick={async () => {
-            await onRotatePassphrase(rotOld, rotNew, Number.parseInt(rotIter, 10));
-            setRotOld('');
-            setRotNew('');
-            setFeedback('Passphrase rotated and all encrypted documents re-wrapped with fresh IVs.');
-          }}
-        >
-          <Icon name="key" size={18} />
-          Rotate Passphrase
-        </button>
-      </section>
-
-      {/* Encrypted Export / Import */}
-      <section className="surface section-stack">
-        <h2>Encrypted Backup (`.vgb.json`)</h2>
-        <p className="small muted">Exports strictly encrypted AES-256-GCM envelopes — zero plaintext habits or keys.</p>
-        <div className="row-wrap">
-          <button type="button" className="btn btn-primary btn-sm" onClick={handleExport}>
-            <Icon name="download" size={16} />
-            Export Encrypted Backup
-          </button>
-        </div>
-        <div className="grid-2">
-          <div className="field">
-            <label htmlFor={importFileId}>Import `.vgb.json`</label>
-            <input id={importFileId} type="file" accept=".json,.vgb.json,application/json" className="input" onChange={handleImportFile} />
-          </div>
-          <div className="field">
-            <label htmlFor={importPassId}>Backup passphrase</label>
-            <input id={importPassId} type="password" className="input" value={importPass} onChange={(e) => setImportPass(e.target.value)} />
-          </div>
-        </div>
-        <button
-          type="button"
-          className="btn btn-sm"
-          disabled={busy || !importRaw || !importPass}
-          onClick={async () => {
-            await onImportBackup(importRaw, importPass);
-            setImportRaw('');
-            setImportPass('');
-            setFeedback('Encrypted backup verified and imported.');
-          }}
-        >
-          <Icon name="upload" size={16} />
-          Restore Backup
-        </button>
-      </section>
-
-      {/* Erase All Data */}
-      <section className="surface section-stack">
-        <h2>Erase All Data</h2>
-        <p className="small muted">
-          Deletes your encrypted IndexedDB vault and local telemetry permanently.
-        </p>
-        {status.cloudSignedIn && (
-          <label className="check-row" style={{ border: 0, padding: '4px 0' }}>
-            <input
-              type="checkbox"
-              checked={includeCloudWipe}
-              onChange={(e) => setIncludeCloudWipe(e.target.checked)}
-            />
-            <span className="small">Also delete remote Firestore documents (`meta/profile`, `vault/*`, `presence/*`)</span>
-          </label>
-        )}
-        {status.cloudUid && !status.cloudSignedIn && (
-          <p className="micro muted">
-            To also erase remote cloud data, sign in above first.
-          </p>
-        )}
-        <div className="row-wrap">
-          {!wipeArmed ? (
-            <button type="button" className="btn btn-danger" onClick={() => setWipeArmed(true)}>
-              <Icon name="trash" size={18} />
-              Erase All Data…
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="btn btn-danger-solid"
-                disabled={busy}
-                onClick={async () => {
-                  await onWipeAll(includeCloudWipe);
-                  setWipeArmed(false);
-                }}
-              >
-                Confirm Permanent Erase
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setWipeArmed(false)}>
-                Cancel
-              </button>
-            </>
+          {status.cloudUid && !status.cloudSignedIn && (
+            <p className="micro muted">
+              Sign in under Sync Phone &amp; Mac first if you also want to erase cloud copies.
+            </p>
           )}
+          <div className="row-wrap">
+            {!wipeArmed ? (
+              <button type="button" className="btn btn-danger" onClick={() => setWipeArmed(true)}>
+                <Icon name="trash" size={18} />
+                Erase All Data…
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-danger-solid"
+                  disabled={busy}
+                  onClick={async () => {
+                    await onWipeAll(includeCloudWipe);
+                    setWipeArmed(false);
+                  }}
+                >
+                  Confirm Permanent Erase
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={() => setWipeArmed(false)}>
+                  Cancel
+                </button>
+              </>
+            )}
+          </div>
         </div>
-      </section>
+      </details>
     </div>
   );
 }

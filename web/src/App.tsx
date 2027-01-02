@@ -254,7 +254,7 @@ export function App() {
             <img src="./icons/icon-192.png" alt="VitalGuard" />
             <div>
               <div className="brand-title">VitalGuard</div>
-              <div className="brand-sub">₹0 · E2EE Local</div>
+              <div className="brand-sub">Private · Free</div>
             </div>
           </div>
           <nav aria-label="Sections">
@@ -291,7 +291,7 @@ export function App() {
           </button>
           <button type="button" className="nav-btn" onClick={vault.lock}>
             <Icon name="lock" size={18} />
-            <span>Lock Vault</span>
+            <span>Lock App</span>
           </button>
         </div>
       </aside>

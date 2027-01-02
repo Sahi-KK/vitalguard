@@ -220,10 +220,10 @@ export function TodayView({
 
       <div className="grid-2">
         {/* IST Anchor Rail */}
-        <section className="surface section-stack" aria-label="IST Daily Anchor Rail">
+        <section className="surface section-stack" aria-label="Today's Schedule">
           <div className="row-between">
-            <h2>IST Anchor Rail</h2>
-            <span className="micro muted">{rules.anchors.timezone}</span>
+            <h2>Today&apos;s Schedule</h2>
+            <span className="micro muted">IST</span>
           </div>
           <ol className="anchor-list">
             {schedule.anchorRail.map((item) => (
@@ -264,7 +264,7 @@ export function TodayView({
                 <div
                   key={cell.dateIso}
                   className={`week-cell lvl-${cell.intensity} ${cell.isToday ? 'today' : ''}`}
-                  title={`${cell.dateIso}: ${cell.completedPillars} pillars`}
+                  title={`${cell.dateIso}: ${cell.completedPillars} habits`}
                 >
                   <span>{cell.weekdayLabel}</span>
                   <strong className="tabular">{cell.completedPillars}</strong>
@@ -280,15 +280,15 @@ export function TodayView({
                 Eye break: {formatTimerShort(schedule.timers.nextEyeBreakSec)} · Sit 60m: {formatTimerShort(schedule.timers.nextSitBreakSec)}
               </p>
             </div>
-            <span className="micro muted">Tab timers only</span>
+            <span className="micro muted">While tab is open</span>
           </div>
         </section>
       </div>
 
       {/* 10-Pillar Overview Strip */}
-      <section className="section-stack" aria-label="All 10 habit pillars overview">
+      <section className="section-stack" aria-label="Your 10 habits">
         <div className="row-between">
-          <h2>10 Pillars Overview</h2>
+          <h2>Your 10 Habits</h2>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('pillars')}>
             Open full board
           </button>
